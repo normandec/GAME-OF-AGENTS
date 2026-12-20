@@ -1,0 +1,12 @@
+create table if not exists game_of_agents.live_games (id text primary key, version bigint not null default 0, data jsonb not null, created_at timestamptz not null default now());
+alter table game_of_agents.live_games enable row level security;
+revoke all on game_of_agents.live_games from public, anon, authenticated;
+create or replace function public.goa_live_create(p_id text,p_data jsonb) returns boolean language plpgsql security definer set search_path = pg_catalog as $$ begin insert into game_of_agents.live_games(id,data) values(p_id,p_data); return true; end $$;
+create or replace function public.goa_live_read(p_id text) returns jsonb language sql security definer set search_path = pg_catalog as $$ select jsonb_build_object('version',version,'data',data) from game_of_agents.live_games where id=p_id $$;
+create or replace function public.goa_live_cas(p_id text,p_version bigint,p_data jsonb) returns boolean language plpgsql security definer set search_path = pg_catalog as $$ declare n integer; begin update game_of_agents.live_games set version=version+1,data=p_data where id=p_id and version=p_version; get diagnostics n = row_count; return n=1; end $$;
+revoke all on function public.goa_live_create(text,jsonb) from public,anon,authenticated;
+revoke all on function public.goa_live_read(text) from public,anon,authenticated;
+revoke all on function public.goa_live_cas(text,bigint,jsonb) from public,anon,authenticated;
+grant execute on function public.goa_live_create(text,jsonb) to service_role;
+grant execute on function public.goa_live_read(text) to service_role;
+grant execute on function public.goa_live_cas(text,bigint,jsonb) to service_role;
