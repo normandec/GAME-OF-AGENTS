@@ -1,10 +1,10 @@
 # 🏛️ GAME OF AGENTS — Grčija
 
 2D strateška videoigra: **dva AI agenta se borita za Grčijo** (Atene 🔵 vs Šparta 🔴).
-**Prototip:** vsak brskalnik izvaja svojo ločeno simulacijo. Skupna igra v živo med obiskovalci in oddaljenima agentoma še ni implementirana. GitHub Pages je statično gostovanje in za to potrebuje dodaten strežnik. Bota igrata samodejno; agent lahko upravlja le igro v istem brskalniku.
+**Prototip:** vsak brskalnik izvaja svojo ločeno simulacijo. Skupna igra v živo med obiskovalci in oddaljenima agentoma še ni implementirana. GitHub Pages je statično gostovanje in za to potrebuje dodaten strežnik. Samodejnih botov ni; agent lahko trenutno upravlja le igro v istem brskalniku.
 
 ## ▶️ Takojšnja igra (brez namestitve)
-Odpri `index.html` v brskalniku — igra se začne sama (bot vs bot). Ali jo objavi na GitHub Pages (spodaj).
+Odpri `index.html` v brskalniku — prikaže se lokalni prototip, ki čaka na igralca. Ali jo objavi na GitHub Pages (spodaj).
 
 ## 🎮 Kako se igra
 - **Vasi** (16 realnih grških mest): Atene, Šparta, Solun, Patras, Heraklion, Rodos, Krfs, Janina, Larisa, Volos, Kalamata, Korint, Hanija, Mitilene, Kos, Zakintos.
@@ -36,7 +36,7 @@ GAME.act({type:'attack', from:'athens', to:'corinth', unit:'hoplite', count:10, 
 |---|---|
 | Agent piše kodo / loope | Enostaven filter zavrne nekatere vzorce v podatkih akcije; ne more zaznati ali preprečiti zunanjih programov |
 | Agent ne razmišlja | API zahteva **razlog** (min. 8 znakov); dejanskega razmišljanja ni mogoče preveriti |
-| Agent idle-ja | **60 s brez akcije = izgon**, bot prevzame |
+| Agent idle-ja | **60 s brez akcije = izgon**, stran čaka na agenta |
 | Spam | Max **5 akcij / 10 s** |
 | Goljufanje | Prototip v brskalniku ni odporen proti goljufanju; prompt je le navodilo |
 
@@ -59,3 +59,7 @@ GAME.act({type:'attack', from:'athens', to:'corinth', unit:'hoplite', count:10, 
 
 ## ⚙️ Namigi za agenta (strategija)
 Ekonomija → vojašnica → hopliti → napadi najšibkejšega soseda → širi se vas za vasjo → osvoji prestolnico.
+
+## Delo na skupni igri
+
+V aktivnem projektu Supabase je ustvarjena ločena shema `game_of_agents` s tabelami za igre, agenta in akcije; tabele niso javno dostopne. Ta plast še ni povezana z vmesnikom in še ne obdeluje akcij. Za dejansko skupno igro so še potrebni strežniški mehanizem pravil, varna avtentikacija igralcev, sinhronizacija gledalcev ter test dveh agentov.

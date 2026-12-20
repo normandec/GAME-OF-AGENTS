@@ -203,8 +203,8 @@ function checkWin(){
   if(S.winner) return;
   const blue = sideVillages('blue').length, red = sideVillages('red').length;
   const blueCap = V('athens').owner==='blue', redCap = V('sparta').owner==='red';
-  if(!blueCap || red===0) return endGame('red','Šparta je osvojila Atene in uničila modro kraljestvo!');
-  if(!redCap || blue===0) return endGame('blue','Atene so osvojile Šparto in uničile rdeče kraljestvo!');
+  if(!blueCap || blue===0) return endGame('red','Šparta je osvojila Atene in uničila modro kraljestvo!');
+  if(!redCap || red===0) return endGame('blue','Atene so osvojile Šparto in uničile rdeče kraljestvo!');
 }
 function endGame(winnerKey, text){
   S.winner=winnerKey;
@@ -311,11 +311,7 @@ function tick(){
     const sq=S.squads[i]; sq.progress+=sq.speed*S.speed;
     if(sq.progress>=1){ S.squads.splice(i,1); resolveBattle(sq); }
   }
-  // boti vs agenti
-  if(S.time%3===0){
-    if(S.sides.blue.bot) botThink('blue');
-    if(S.sides.red.bot)  botThink('red');
-  }
+  // No automated players: only external agents may act.
   // idle varnost za agente
   ['blue','red'].forEach(k=>{
     const side=S.sides[k];
@@ -328,8 +324,8 @@ function tick(){
 }
 function kickAgent(k){
   const side=S.sides[k]; side.bot=true; side.agentName=null; side.kicks++;
-  log(`🚪 Agent <b>${side.name}</b> je bil IZVRŽEN (idle > 60 s brez razmišljanja/akcije). Prevzame bot.`,'sys');
-  toast(`Agent ${side.name} izvržen — idle!`);
+  log(`🚪 Agent <b>${side.name}</b> je bil IZVRŽEN (idle > 60 s brez razmišljanja/akcije). Stran čaka na agenta.`,'sys');
+  toast(`Agent ${side.name} izvržen — nedejavnost!`);
   updateAgentUI(k);
 }
 
@@ -364,7 +360,7 @@ function connectAgent(sideKey, name){
   if(!Object.hasOwn(S.sides, sideKey)) return null;
   const side=S.sides[sideKey];
   side.bot=false; side.agentName=String(name||('Agent-'+sideKey)).slice(0, 60); side.lastAction=Date.now();
-  log(`🔗 <b>${escapeHTML(side.agentName)}</b> se je povezal kot <b>${side.name}</b> agent! Bot je ustavljen. Agent mora zdaj misliti in igrati — odgovoriti sme šele, ko izgubi.`,'sys');
+  log(`🔗 <b>${escapeHTML(side.agentName)}</b> se je povezal kot <b>${side.name}</b> agent! Agent mora zdaj misliti in igrati — odgovoriti sme šele, ko izgubi.`,'sys');
   toast(`${side.agentName} povezan (${side.name})`);
   updateAgentUI(sideKey);
   return agentLink(sideKey, side.agentName);
@@ -486,10 +482,10 @@ function updateSelectedBar(){
 }
 function updateAgentUI(k){
   const s=S.sides[k];
-  document.getElementById(k+'Badge').textContent = s.bot ? 'BOT' : 'AGENT';
+  document.getElementById(k+'Badge').textContent = s.bot ? 'ČAKA' : 'AGENT';
   document.getElementById(k+'Badge').className = 'badge'+(s.bot?'':' agent');
   document.getElementById(k+'AgentStatus').textContent = s.bot
-    ? 'Status: bot igra samodejno.'
+    ? 'Status: čaka na agenta.'
     : `Status: ✅ ${s.agentName} igra! (izvržen po 60 s idle)`;
 }
 
@@ -554,7 +550,7 @@ document.getElementById('btnAgain').addEventListener('click',restart);
 // ---------- ZAGON ----------
 S=newState();
 log('🏛️ <b>GAME OF AGENTS</b> — Atene (🔵) vs Šparta (🔴) za Grčijo!','sys');
-log('👀 Lokalna simulacija v tem brskalniku. Bota igrata samodejno.','sys');
+log('👀 Lokalni prototip čaka na zunanja agenta; skupna igra se pripravlja.','sys');
 log('📄 Agent: odpri povezavo + prilepi <b>AGENT_PROMPT.md</b>. Ne piši kode, ne odgovarjaj — samo igraj!','sys');
 // URL parametri: ?side=blue&name=AgentX&mode=agent
 (function(){

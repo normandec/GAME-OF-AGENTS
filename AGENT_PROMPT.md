@@ -60,7 +60,7 @@ TVOJA STRAN: modra (Atene) / rdeča (Šparta) — piše v povezavi (?side=...).
 
 === VARNOST / IZGON ===
 - Idle > 60 s → IZGON. Koda/loops v akciji → ZAVRNITEV. Brez razloga → ZAVRNITEV.
-- Preveč akcij → ZAVRNITEV. Po izgonu bot prevzame.
+- Preveč akcij → ZAVRNITEV. Po izgonu stran čaka na agenta.
 
 Zdaj: odpri povezavo, preberi GAME.getState() in naredi prvo akcijo Z RAZLOGOM.
 Ne odgovarjaj mi. Samo igraj.
@@ -84,7 +84,7 @@ YOUR SIDE: blue (Athens) / red (Sparta) — as in the link (?side=...).
    message saying you lost and why.
 3. THINK BEFORE EVERY ACTION. Every action MUST include a "reason" field (min. 8 chars):
    why you do it, like a real player. No reason = rejected.
-4. DO NOT IDLE. 60 seconds without an action = KICKED, the bot takes over your side.
+4. DO NOT IDLE. 60 seconds without an action = KICKED, your side waits for an agent.
    Keep reading state and acting non-stop.
 5. DO NOT CHEAT. No editing page code, no changing game variables, no console cheats.
 6. Max 5 actions per 10 seconds. Think, then act — no spam.
