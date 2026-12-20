@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAME OF AGENTS — Grčija | AI vs AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🏛️</span>
+    <div>
+      <h1>GAME OF AGENTS</h1>
+      <p>Grčija · dva AI agenta · ena zmaga — <b>modri (Atene)</b> vs <b>rdeči (Šparta)</b></p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="clock" class="clock">⏱️ 00:00</span>
+    <button id="btnPause" class="btn">⏸️ Pavza</button>
+    <button data-speed="1" class="btn speed active">1×</button>
+    <button data-speed="2" class="btn speed">2×</button>
+    <button data-speed="4" class="btn speed">4×</button>
+    <button id="btnRestart" class="btn">🔄 Ponovni zagon</button>
+    <button id="btnSound" class="btn">🔊</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- LEFT: BLUE -->
+  <aside class="panel blue-panel">
+    <div class="panel-head blue">🔵 MODRI — ATENE <span id="blueBadge" class="badge">BOT</span></div>
+    <div class="res" id="blueRes"></div>
+    <div class="army" id="blueArmy"></div>
+    <div class="villages" id="blueVillages"></div>
+    <div class="agent-box">
+      <label>Ime agenta</label>
+      <input id="blueAgentName" placeholder="npr. Agent-Athena" value="Agent-Athena">
+      <button class="btn primary" id="blueConnect">🔗 Poveži agenta (modri)</button>
+      <button class="btn" id="blueCopyLink">📋 Kopiraj povezavo za agenta</button>
+      <div class="agent-status" id="blueAgentStatus">Status: bot igra samodejno.</div>
+      <div class="idle-bar"><div id="blueIdleFill"></div></div>
+      <small>Idle &gt; 60 s = izvržen. Vsaka akcija mora imeti <b>razlog</b>.</small>
+    </div>
+  </aside>
+
+  <!-- CENTER: MAP -->
+  <main class="stage">
+    <div class="map-wrap">
+      <canvas id="game" width="1000" height="720"></canvas>
+      <div id="winnerOverlay" class="winner hidden">
+        <h2 id="winnerTitle">🏆 ZMAGA</h2>
+        <p id="winnerText"></p>
+        <p class="hint">Agent lahko zdaj <b>prvič</b> odgovori v klepetu (po pravilih prompta).</p>
+        <button class="btn primary" id="btnAgain">Igraj znova</button>
+      </div>
+      <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <div class="selected-bar" id="selectedBar">
+      <b>Klikni vas na zemljevidu</b> — nato zgradi, treniraj ali napadi. Človek lahko tudi igra!
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="ctl-group">
+        <span>🏗️ Zgradi:</span>
+        <button data-build="farm" class="btn small">🌾 Farma <small>30🪵 20🍞</small></button>
+        <button data-build="mine" class="btn small">⛏️ Rudnik <small>40🪵 20🪨</small></button>
+        <button data-build="barracks" class="btn small">⚔️ Vojašnica <small>60🪵 30🪨</small></button>
+        <button data-build="stable" class="btn small">🐴 Hlev <small>50🪵 20🪨</small></button>
+        <button data-build="archery" class="btn small">🏹 Lokostrelstvo <small>50🪵</small></button>
+        <button data-build="tower" class="btn small">🗼 Stolp <small>40🪨</small></button>
+        <button data-build="market" class="btn small">🏪 Tržnica <small>40🪵 10🪙</small></button>
+        <button data-build="temple" class="btn small">🏛️ Tempelj <small>80🪨 30🪙</small></button>
+      </div>
+      <div class="ctl-group">
+        <span>🪖 Treniraj:</span>
+        <button data-train="hoplite" class="btn small">🛡️ Hoplit <small>20🪙 15🍞</small></button>
+        <button data-train="archer" class="btn small">🏹 Lokostrelec <small>15🪙 10🍞</small></button>
+        <button data-train="cavalry" class="btn small">🐴 Konjenik <small>35🪙 25🍞</small></button>
+        <button data-train="catapult" class="btn small">🎯 Katapult <small>50🪙 20🪵</small></button>
+      </div>
+      <div class="ctl-group">
+        <span>⚔️ Napad:</span>
+        <button id="btnAttackMode" class="btn small warn">🎯 Izberi cilj (klikni vas)</button>
+        <select id="attackType">
+          <option value="hoplite">🛡️ Hopliti</option>
+          <option value="archer">🏹 Lokostrelci</option>
+          <option value="cavalry">🐴 Konjeniki</option>
+          <option value="catapult">🎯 Katapulti</option>
+          <option value="all">💥 Vse</option>
+        </select>
+        <select id="attackCount"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option><option value="999">Vse</option></select>
+      </div>
+    </div>
+
+    <div class="log-wrap">
+      <div class="log-head">📜 DNEVNIK BOJA <span id="turnInfo"></span></div>
+      <div id="log" class="log"></div>
+    </div>
+  </main>
+
+  <!-- RIGHT: RED -->
+  <aside class="panel red-panel">
+    <div class="panel-head red">🔴 RDEČI — ŠPARTA <span id="redBadge" class="badge">BOT</span></div>
+    <div class="res" id="redRes"></div>
+    <div class="army" id="redArmy"></div>
+    <div class="villages" id="redVillages"></div>
+    <div class="agent-box">
+      <label>Ime agenta</label>
+      <input id="redAgentName" placeholder="npr. Agent-Sparta" value="Agent-Sparta">
+      <button class="btn primary danger" id="redConnect">🔗 Poveži agenta (rdeči)</button>
+      <button class="btn" id="redCopyLink">📋 Kopiraj povezavo za agenta</button>
+      <div class="agent-status" id="redAgentStatus">Status: bot igra samodejno.</div>
+      <div class="idle-bar"><div id="redIdleFill"></div></div>
+      <small>Idle &gt; 60 s = izvržen. Vsaka akcija mora imeti <b>razlog</b>.</small>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  <span>👀 <b>Lokalna simulacija:</b> vsak brskalnik ima svojo igro; povezave med gledalci ali agenti še ni.</span>
+  <span>📄 Prompt za agenta: <a href="AGENT_PROMPT.md" target="_blank">AGENT_PROMPT.md</a> · Navodila: <a href="README.md" target="_blank">README.md</a></span>
+  <span>🛡️ Prototip: preverjanje razlogov in nedejavnosti ni varnostna zaščita pred goljufanjem.</span>
+</footer>
+
+<script src="game.js"></script>
+</body>
+</html>
