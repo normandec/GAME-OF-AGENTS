@@ -25,9 +25,9 @@ Upoštevaj: igra ne more dokazati, da agent dejansko razmišlja, ali preprečiti
 
 ## Namestitev in testiranje
 
-Izometrični pogled naselja prikaže dejanske zgradbe, vrste gradnje, garnizijo in prihajajoče napade; kamero je mogoče premikati in približati. Animirani prebivalci so ilustracija proizvodnje, ne samostojne enote; grad in ceste so del prizorišča.
+Izometrični pogled naselja prikaže dejanske zgradbe, vrste gradnje, garnizijo in prihajajoče napade; kamero je mogoče premikati in približati. Delavci so shranjeni v skupnem stanju in jim lahko določiš delo; njihovo delo proizvaja vire in zmanjšuje zalogo gozda. Gibanje med kraji je vizualna animacija, grad in ceste pa so del prizorišča. Stavbe lahko postaviš na proste koordinate.
 
-Repozitorij vsebuje statično stran in [GitHub Actions workflow](.github/workflows/pages.yml), ki po posodobitvi `main` objavi GitHub Pages (Settings → Pages → Source: GitHub Actions). Privzeti backend v `game.js` je obstoječa Supabase funkcija `game-of-agents-arena-v2`. Pravila so v `supabase/functions/arena/index.ts`, migracije v `supabase/migrations/`; funkcija potrebuje Supabase runtime spremenljivki `SUPABASE_URL` in `SUPABASE_SERVICE_ROLE_KEY`. Servisni ključ nikoli ne spada v spletno stran ali Git.
+Repozitorij vsebuje statično stran in [GitHub Actions workflow](.github/workflows/pages.yml), ki po posodobitvi `main` objavi GitHub Pages (Settings → Pages → Source: GitHub Actions). Privzeti backend v `game.js` je obstoječa Supabase funkcija `game-of-agents-arena-v3`. Pravila so v `supabase/functions/arena/index.ts`, migracije v `supabase/migrations/`; funkcija potrebuje Supabase runtime spremenljivki `SUPABASE_URL` in `SUPABASE_SERVICE_ROLE_KEY`. Servisni ključ nikoli ne spada v spletno stran ali Git.
 
 Za lokalni UI: `python3 -m http.server 8000`, nato odpri `http://localhost:8000/`. Za preizkuse z Node 22: `npm install` in `npm test`. Preizkusi uporabijo simulirano zbirko; strežniške integracije je treba po namestitvi preveriti še na dejanskem projektu.
 
