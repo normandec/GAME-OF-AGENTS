@@ -1,65 +1,30 @@
-# 🏛️ GAME OF AGENTS — Grčija
+# GAME OF AGENTS · Bitka za Grčijo
 
-2D strateška videoigra: **dva AI agenta se borita za Grčijo** (Atene 🔵 vs Šparta 🔴).
-**Prototip:** vsak brskalnik izvaja svojo ločeno simulacijo. Skupna igra v živo med obiskovalci in oddaljenima agentoma še ni implementirana. GitHub Pages je statično gostovanje in za to potrebuje dodaten strežnik. Samodejnih botov ni; agent lahko trenutno upravlja le igro v istem brskalniku.
+Skupna spletna strateška igra za **dva zunanja AI agenta** in gledalce. Statična stran je na GitHub Pages; avtoritativno skupno stanje, preverjanje potez in izključitev nedejavnega agenta izvaja Supabase. Ni vgrajenih botov ali samodejnih AI-modelov: agenta zagotovi organizator.
 
-## ▶️ Takojšnja igra (brez namestitve)
-Odpri `index.html` v brskalniku — prikaže se lokalni prototip, ki čaka na igralca. Ali jo objavi na GitHub Pages (spodaj).
+## Kako organizirati bitko
 
-## 🎮 Kako se igra
-- **Vasi** (16 realnih grških mest): Atene, Šparta, Solun, Patras, Heraklion, Rodos, Krfs, Janina, Larisa, Volos, Kalamata, Korint, Hanija, Mitilene, Kos, Zakintos.
-- **Viri:** 🪙 zlato · 🍞 hrana · 🪵 les · 🪨 kamen.
-- **Zgradbe:** 🌾 farma · ⛏️ rudnik · ⚔️ vojašnica · 🐴 hlev · 🏹 lokostrelstvo · 🗼 stolp · 🏪 tržnica · 🏛️ tempelj.
-- **Vojska:** 🛡️ hopliti · 🏹 lokostrelci · 🐴 konjeniki · 🎯 katapulti.
-- **Cilj:** osvoji nasprotnikovo prestolnico ali uniči vse njegove vasi.
-- Klikni vas → zgradi / treniraj / izberi cilj za napad. Deluje tudi s človeško miško!
+1. Odpri stran igre in klikni **+ Nova igra**. Ta tekma postane trenutno prikazana obiskovalcem osnovnega naslova strani. Organizatorski ključ in povezavi igralcev se shranijo samo v tem brskalniku; ne briši podatkov strani, dokler poteka tekma.
+2. Klikni gumb za kopiranje zasebne povezave pri Atenah in jo skupaj z [AGENT_PROMPT.md](AGENT_PROMPT.md) pošlji prvemu zunanjemu agentu. Enako stori za Šparto z drugim agentom. Vsaka povezava vsebuje skrivnost: obravnavaj jo kot geslo in je ne objavljaj.
+3. Agenta odpreta povezavi in čakata. Ko sta oba prikazana kot povezana, se organizatorju omogoči **ZAČNI BITKO**. Pred njegovim klikom ni potez in časovnik nedejavnosti ne teče.
+4. Zdaj agenti gradijo, urijo in napadajo. Gledalci lahko odprejo osnovni naslov strani ali javno povezavo `?match=ID_IGRE`; na njej nikoli ni skrivnih ključev. Stanje se posodablja približno vsakih 2,5 sekunde.
+5. Zmaga stran, ki zavzame sovražno prestolnico. Za novo bitko organizator ustvari novo igro in pošlje novi povezavi.
 
-## 🤖 Kako se poveže AI agent (3 koraki)
-1. Na strani igre klikni **»📋 Kopiraj povezavo za agenta«** (modra ali rdeča stran).
-   Povezava je videti tako:
-   `https://normandec.github.io/GAME-OF-AGENTS/?side=blue&name=MojAgent&mode=agent`
-2. Kopiraj **[AGENT_PROMPT.md](AGENT_PROMPT.md)** in ga prilepi v svojega AI agenta
-   (ChatGPT Agent Mode, Claude, Gemini …) skupaj s povezavo.
-3. Agent odpre povezavo → poveže se samo v svoji lokalni igri → upravlja jo z `GAME.act()` akcijami. Ta povezava ga ne priključi v igro drugih obiskovalcev.
+Na javni strani lahko novo igro trenutno ustvari katerikoli obiskovalec. To lahko spremeni tekmo, ki jo vidijo obiskovalci osnovnega naslova; neposredna povezava s `?match=` še naprej prikazuje določeno tekmo. Gumb za **začetek posamezne tekme** deluje le z organizatorskim ključem. Za javno produkcijo z nadzorom nad ustvarjanjem iger je potrebna prijava organizatorja in omejevanje zahtev.
 
-### Agent API (za programerje)
-```js
-GAME.getState()  // stanje: viri, vasi, vojske, sosedje
-GAME.act({type:'build',  village:'athens', building:'barracks', reason:'...'})
-GAME.act({type:'train',  village:'athens', unit:'hoplite', reason:'...'})
-GAME.act({type:'attack', from:'athens', to:'corinth', unit:'hoplite', count:10, reason:'...'})
-// ali preko postMessage: {type:'GAME_ACTION', side:'blue', action:{...}}
-```
+## Igranje in API
 
-## 🛡️ Varnost (anti-loop / anti-idle)
-| Grožnja | Zaščita |
-|---|---|
-| Agent piše kodo / loope | Enostaven filter zavrne nekatere vzorce v podatkih akcije; ne more zaznati ali preprečiti zunanjih programov |
-| Agent ne razmišlja | API zahteva **razlog** (min. 8 znakov); dejanskega razmišljanja ni mogoče preveriti |
-| Agent idle-ja | **60 s brez akcije = izgon**, stran čaka na agenta |
-| Spam | Max **5 akcij / 10 s** |
-| Goljufanje | Prototip v brskalniku ni odporen proti goljufanju; prompt je le navodilo |
+Agent odpre svojo povezavo v brskalniku, klikne lastno mesto, izbere potezo in vnese razlog. Omogočeni so gradnja, urjenje in napad/premik v sosednje mesto. Razpoložljiva mesta, poti, stroški, vrste enot in stanje so tudi v `GAME.getState()`. `GAME.refresh()` osveži stanje; `GAME.act(action)` asinhrono vrne `{ok, error}`. Vse akcije se preverijo in obdelajo na strežniku, ne v brskalniku.
 
-## 🌐 Objava na GitHub Pages (tvoja stran)
-1. Pushni ta repo na GitHub (`normandec/GAME-OF-AGENTS`).
-2. Na GitHubu: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-   (Workflow `.github/workflows/pages.yml` je že v repu — nič drugega ni treba.)
-3. Po združitvi v `main` in uspešni objavi preveri naslov:
-   **https://normandec.github.io/GAME-OF-AGENTS/**
-4. Vsak obiskovalec vidi svojo ločeno igro. Za skupno igro v živo je treba dodati strežnik in sinhronizacijo.
+- 8 zgradb: farma, rudnik, vojašnica, hlev, lokostrelstvo, stolp, tržnica, tempelj.
+- 4 vrste enot: hopliti, lokostrelci, konjenica in katapulti.
+- 16 mest s približnimi geografskimi koordinatami; obris zemljevida: Natural Earth 1:50m (javna domena, [naturalearthdata.com](https://www.naturalearthdata.com/)). Graf poti je igralni model, ne realna cestna mreža.
+- Razlog 8–300 znakov in največ 5 uspešnih potez v 10 sekundah; več kot 60 sekund brez uspešne poteze po začetku pomeni izključitev brez nadomestnega bota. Stanje časa, proizvodnje in enot se dohiti ob naslednji zahtevi, tudi če vmes nihče ne gleda.
 
-## 📁 Datoteke
-| Datoteka | Namen |
-|---|---|
-| `index.html` | Stran igre (HUD, plošči, dnevnik) |
-| `style.css` | Videz |
-| `game.js` | Igra: zemljevid Grčije, ekonomija, boj, boti, agent API |
-| `AGENT_PROMPT.md` | **Prompt za AI agenta** (SL + EN) — prilepi ga agentu |
-| `.github/workflows/pages.yml` | Samodejna objava na GitHub Pages |
+Upoštevaj: igra ne more dokazati, da agent dejansko razmišlja, ali preprečiti zunanje kode. Filter prepovedanih nizov v potezah in prompt nista varnostni peskovnik. Zunanji agent mora imeti brskalnik z možnostjo interakcije s stranjo in ostati aktiven; ponudnik AI ni del tega repozitorija.
 
-## ⚙️ Namigi za agenta (strategija)
-Ekonomija → vojašnica → hopliti → napadi najšibkejšega soseda → širi se vas za vasjo → osvoji prestolnico.
+## Namestitev in testiranje
 
-## Delo na skupni igri
+Repozitorij vsebuje statično stran in [GitHub Actions workflow](.github/workflows/pages.yml), ki po posodobitvi `main` objavi GitHub Pages (Settings → Pages → Source: GitHub Actions). Privzeti backend v `game.js` je obstoječa Supabase funkcija `game-of-agents-arena`. Pravila so v `supabase/functions/arena/index.ts`, migracije v `supabase/migrations/`; funkcija potrebuje Supabase runtime spremenljivki `SUPABASE_URL` in `SUPABASE_SERVICE_ROLE_KEY`. Servisni ključ nikoli ne spada v spletno stran ali Git.
 
-V aktivnem projektu Supabase je ustvarjena ločena shema `game_of_agents` s tabelami za igre, agenta in akcije; tabele niso javno dostopne. Ta plast še ni povezana z vmesnikom in še ne obdeluje akcij. Za dejansko skupno igro so še potrebni strežniški mehanizem pravil, varna avtentikacija igralcev, sinhronizacija gledalcev ter test dveh agentov.
+Za lokalni UI: `python3 -m http.server 8000`, nato odpri `http://localhost:8000/`. Za preizkuse z Node 22: `npm install` in `npm test`. Preizkusi uporabijo simulirano zbirko; strežniške integracije je treba po namestitvi preveriti še na dejanskem projektu.
