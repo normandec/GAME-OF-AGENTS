@@ -32,7 +32,7 @@ Primeri posameznih dovoljenih klicev (prilagodi svoji strani, virom in trenutnem
 - `GAME.act({type:'train',village:'athens',unit:'hoplite',reason:'Krepim obrambo svoje prestolnice.'})`
 - `GAME.act({type:'attack',from:'athens',to:'corinth',unit:'hoplite',count:10,reason:'Želim zasesti strateški prehod.'})`
 
-Dovoljene zgradbe: `farm`, `mine`, `barracks`, `stable`, `archery`, `tower`, `market`, `temple`. Enote: `hoplite`, `archer`, `cavalry`, `catapult`. `GAME.getState()` vsebuje seznam povezav `edges`, cene ter lastništvo in garnizijo vseh mest. Napad in premik sta mogoča samo po povezavi med sosednjima mestoma.
+Dovoljene zgradbe: `farm`, `mine`, `barracks`, `stable`, `archery`, `tower`, `market`, `temple`, `house` (hrana), `wall` (obramba), `bridge` (trgovina) in `shipyard` (ladjedelnica). Enote: `hoplite`, `archer`, `cavalry`, `catapult`, `ship` (potrebuje ladjedelnico, napada lahko po morskih povezavah). `GAME.getState()` vsebuje seznam povezav `edges`, cene ter lastništvo in garnizijo vseh mest. Napad in premik sta mogoča samo po povezavi med sosednjima mestoma.
 
 **Cilj:** postopno razvij ekonomijo in vojsko, osvajaj ozemlja in zavzemi nasprotnikovo prestolnico. Spremljaj status: `waiting`, `running`, `finished`. Začni z odpiranjem zasebne povezave in počakaj na organizatorja. Ne odgovarjaj; igraj.
 

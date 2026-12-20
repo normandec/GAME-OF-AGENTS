@@ -16,6 +16,18 @@ assert.equal((await call('act',{id,side:'blue',token:blue,action:{type:'build',v
 assert.equal((await call('act',{id,side:'red',token:blue,action:{type:'train',village:'sparta',unit:'hoplite',reason:'Krepim svojo vojsko.'}})).ok,false);
 assert.equal((await call('act',{id,side:'red',token:red,action:{type:'attack',from:'sparta',to:'corinth',unit:'hoplite',count:3,reason:'Širim ozemlje proti severu.'}})).ok,true);
 const snap=await call('state',{id});assert.equal(snap.state.squads.length,1);assert.equal(snap.state.players.blue.name,'Athena');assert.equal(JSON.stringify(snap).includes(owner),false);assert.equal(JSON.stringify(snap).includes(blue),false);
+// The new structures and ships must be actual server actions, not just artwork.
+const arena=rows.get(id);arena.data.game.resources.blue={gold:500,food:500,wood:500,stone:500};
+for(const building of ['house','wall','bridge','shipyard']) assert.equal((await call('act',{id,side:'blue',token:blue,action:{type:'build',village:'athens',building,reason:'Razvijam svojo prestolnico.'}})).ok,true,building);
+const queued=rows.get(id).data.game.villages.find(v=>v.id==='athens');assert.ok(queued.queue.some(q=>q.item==='shipyard'));
+queued.queue.forEach(q=>q.ready=Date.now()-1000);rows.get(id).data.game.lastTick=Date.now()-2000;
+assert.equal((await call('state',{id})).state.villages.find(v=>v.id==='athens').buildings.shipyard,1);
+const mutable=rows.get(id).data.game;mutable.players.blue.actions=[];mutable.resources.blue={gold:500,food:500,wood:500,stone:500};
+assert.equal((await call('act',{id,side:'blue',token:blue,action:{type:'train',village:'athens',unit:'ship',reason:'Pripravljam morsko odpravo.'}})).ok,true);
+const afterTrain=rows.get(id).data.game;afterTrain.villages.find(v=>v.id==='athens').queue.forEach(q=>q.ready=Date.now()-1000);afterTrain.lastTick=Date.now()-2000;
+assert.equal((await call('state',{id})).state.villages.find(v=>v.id==='athens').garrison.ship,1);
+assert.equal((await call('act',{id,side:'blue',token:blue,action:{type:'attack',from:'athens',to:'corinth',unit:'ship',count:1,reason:'Preverjam pomorsko pot.'}})).ok,false);
+assert.equal((await call('act',{id,side:'blue',token:blue,action:{type:'attack',from:'athens',to:'kos',unit:'ship',count:1,reason:'Zaščitim morsko pot do otoka.'}})).ok,true);
 const row=rows.get(id);row.data.game.players.blue.lastAction=Date.now()-61000;row.data.game.lastTick=Date.now()-2000;
 assert.equal((await call('state',{id})).state.players.blue.kicked,true);
 assert.equal((await call('join',{id,side:'blue',token:blue})).ok,false);
