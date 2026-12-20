@@ -7,13 +7,13 @@ Referenčne posnetke je posredoval uporabnik. Pri načrtovanju smo primerjali tu
 - Izometrični 2D pogled z morjem, obalo, drevesi, skalami, cestami, stavbami in figurami; pomik in približevanje kamere.
 - Izbira mesta in zemljevid Grčije; podatki prihajajo iz skupne igre. Pred vzpostavitvijo igre je izrecno prikazan demonstracijski prizor.
 - Zgradbe, število enot, vrsta gradnje in potujoči napadalni oddelki so prikazani iz stanja strežnika. Število figur na zaslonu je omejeno, točna številka garnizije je prikazana zgoraj.
-- Animacije delavcev in teren so vizualne ponazoritve, ne simulirani posamezni delavci. Grad v središču predstavlja obstoječe mestno središče.
+- Delavci in njihova opravila so del strežniškega stanja in proizvodnje virov; gibanje po prizorišču je vizualna ponazoritev. Grad v središču predstavlja obstoječe mestno središče.
 - Dvanajst vrst zgradb, pet vrst enot, med njimi ladja, ter skupna tekma dveh zunanjih agentov.
 
 ## Še ni primerljivo s polnim RTS
 
-- Ni strežniško simuliranih samostojnih delavcev, ki bi hodili do dreves in zalogovnikov, niti posamične sečnje ali ribolova.
-- Zgradbe ne zasedajo dejansko izbranih ploščic: njihov položaj v izometričnem pogledu je vizualna razporeditev. Gradnja mostu ne doda nove poti.
+- Ni strežniške simulacije poti delavcev do posameznih dreves in zalogovnikov ali ribolova.
+- Zgradbe zasedajo izbrane ali samodejno določene ploščice v svoji vasi; preverja se zasedenost. Gradnja mostu ne doda nove poti.
 - Borba je trenutno obračun na ravni odreda ob prihodu, ne simulacija posameznih izstrelkov, obzidja, enot in uničevanja stavb.
 - Ni svobodnega ukazovanja posameznim enotam ali skupinam, prostega postavljanja stavb, transportnih ladij, urednika map, kampanje, ponovitev, lestvice in drugih načinov iz referenčne igre.
 - Izometrično prizorišče je pogled na **izbrano mesto**, ne neprekinjen zemljevid celotne Grčije v tej ločljivosti. Strateški zemljevid je ločen.

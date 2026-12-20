@@ -32,3 +32,22 @@ const row=rows.get(id);row.data.game.players.blue.lastAction=Date.now()-61000;ro
 assert.equal((await call('state',{id})).state.players.blue.kicked,true);
 assert.equal((await call('join',{id,side:'blue',token:blue})).ok,false);
 console.log('Arena: creation, shared lobby, access, start, actions, secrecy, and idle kick passed.');
+// Workers are persistent server-side entities. Assigned jobs determine income and forest depletion.
+const next=await call('create'), nid=next.id;
+await call('join',{id:nid,side:'blue',token:next.blue});await call('join',{id:nid,side:'red',token:next.red});await call('start',{id:nid,token:next.owner});
+let view=(await call('state',{id:nid})).state;let village=view.villages.find(v=>v.id==='athens');
+assert.equal(village.workers.length,6);assert.equal(village.workers.filter(w=>w.task==='wood').length,2);
+assert.equal((await call('act',{id:nid,side:'blue',token:next.blue,action:{type:'assign',village:'athens',worker:'w1',task:'food',reason:'Povečam proizvodnjo hrane.'}})).ok,true);
+assert.equal((await call('act',{id:nid,side:'red',token:next.red,action:{type:'assign',village:'athens',worker:'w1',task:'gold',reason:'Poskus ukaza nasprotniku.'}})).ok,false);
+assert.equal((await call('act',{id:nid,side:'blue',token:next.blue,action:{type:'assign',village:'athens',worker:'fake',task:'wood',reason:'Povečam proizvodnjo lesa.'}})).ok,false);
+const sim=rows.get(nid).data.game;const woodBefore=sim.resources.blue.wood,forestBefore=sim.villages.find(v=>v.id==='athens').forest;sim.lastTick=Date.now()-5000;
+view=(await call('state',{id:nid})).state;village=view.villages.find(v=>v.id==='athens');assert.equal(village.forest,forestBefore-5);assert.equal(view.resources.blue.wood,woodBefore+5);
+const make=(x,y)=>({type:'build',village:'athens',building:'house',x,y,reason:'Gradim hišo na prostem mestu.'});
+assert.equal((await call('act',{id:nid,side:'blue',token:next.blue,action:make(9,9)})).ok,false);
+assert.equal((await call('act',{id:nid,side:'blue',token:next.blue,action:make(16,16)})).ok,true);
+assert.equal((await call('act',{id:nid,side:'blue',token:next.blue,action:make(16,16)})).ok,false);
+const place=rows.get(nid).data.game;place.villages.find(v=>v.id==='athens').queue.forEach(q=>q.ready=Date.now()-1000);place.lastTick=Date.now()-2000;
+view=(await call('state',{id:nid})).state;village=view.villages.find(v=>v.id==='athens');assert.ok(village.placements.some(p=>p.type==='house'&&p.x===16&&p.y===16));
+assert.equal((await call('act',{id:nid,side:'blue',token:next.blue,action:{type:'recruit',village:'athens',reason:'Potrebujem dodatnega delavca.'}})).ok,true);
+assert.equal((await call('state',{id:nid})).state.villages.find(v=>v.id==='athens').workers.length,7);
+console.log('Workers, server-side gathering, forest depletion, placement and recruitment passed.');

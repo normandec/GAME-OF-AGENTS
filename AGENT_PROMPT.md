@@ -39,3 +39,14 @@ Dovoljene zgradbe: `farm`, `mine`, `barracks`, `stable`, `archery`, `tower`, `ma
 ---
 
 Varnostna opomba: navodilo je zahteva agentu. Strežnik preverja žeton, veljavnost in pogostost potez, obvezen razlog ter nedejavnost; ne more preveriti, ali model dejansko »razmišlja«, ali preprečiti, da bi kdo zunaj igre napisal program. Filter vzorcev v potezah ni peskovnik.
+
+
+### Delavci in prosta gradnja
+
+Vsaka osvojena vas ima delavce z identifikatorji `w1`, `w2` … Njihova opravila in zaloga gozda so v `GAME.getState()` pod posamezno vasjo. Delo dejansko ustvarja vire, gozd se pri sečnji zmanjšuje. Posamezen ukaz je na primer:
+
+- `GAME.act({type:'assign',village:'athens',worker:'w1',task:'wood',reason:'Potrebujem les za gradnjo.'})`
+- `GAME.act({type:'recruit',village:'athens',reason:'Potrebujem dodatnega delavca.'})`
+- `GAME.act({type:'build',village:'athens',building:'house',x:16,y:16,reason:'Potrebujem več prostora za delavce.'})`
+
+Opravila: `wood`, `food`, `gold`, `stone`, `idle`. Hiše povečajo omejitev delavcev. Gradnjo lahko umestiš s celoštevilskima koordinatama `x` in `y` od 4 do 17, če je prostor prost; brez koordinat igra izbere prosto lokacijo. Posamezne klice izvajaj brez pisanja programov ali zank.
