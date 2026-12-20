@@ -28,7 +28,11 @@ const afterTrain=rows.get(id).data.game;afterTrain.villages.find(v=>v.id==='athe
 assert.equal((await call('state',{id})).state.villages.find(v=>v.id==='athens').garrison.ship,1);
 assert.equal((await call('act',{id,side:'blue',token:blue,action:{type:'attack',from:'athens',to:'corinth',unit:'ship',count:1,reason:'Preverjam pomorsko pot.'}})).ok,false);
 assert.equal((await call('act',{id,side:'blue',token:blue,action:{type:'attack',from:'athens',to:'kos',unit:'ship',count:1,reason:'Zaščitim morsko pot do otoka.'}})).ok,true);
-const row=rows.get(id);row.data.game.players.blue.lastAction=Date.now()-61000;row.data.game.lastTick=Date.now()-2000;
+let currentRow=rows.get(id);currentRow.data.game.players.blue.lastAction=Date.now()-59000;currentRow.data.game.lastTick=Date.now();
+const beforeReconnect=currentRow.data.game.players.blue.lastAction;
+assert.equal((await call('join',{id,side:'blue',token:blue,name:'Athena reconnected'})).ok,true);
+assert.equal(rows.get(id).data.game.players.blue.lastAction,beforeReconnect,'Reconnect must not reset the inactivity clock.');
+currentRow=rows.get(id);currentRow.data.game.players.blue.lastAction=Date.now()-61000;currentRow.data.game.lastTick=Date.now()-1000;
 assert.equal((await call('state',{id})).state.players.blue.kicked,true);
 assert.equal((await call('join',{id,side:'blue',token:blue})).ok,false);
 console.log('Arena: creation, shared lobby, access, start, actions, secrecy, and idle kick passed.');
@@ -38,6 +42,7 @@ await call('join',{id:nid,side:'blue',token:next.blue});await call('join',{id:ni
 let view=(await call('state',{id:nid})).state;let village=view.villages.find(v=>v.id==='athens');
 assert.equal(village.workers.length,6);assert.equal(village.workers.filter(w=>w.task==='wood').length,2);
 assert.equal((await call('act',{id:nid,side:'blue',token:next.blue,action:{type:'assign',village:'athens',worker:'w1',task:'food',reason:'Povečam proizvodnjo hrane.'}})).ok,true);
+assert.equal((await call('act',{id:nid,side:'blue',token:next.blue,action:{type:'assign',village:'athens',worker:'w1',task:'food',reason:'Povečam proizvodnjo hrane.'}})).ok,false,'No-op worker assignment cannot refresh the idle timer.');
 assert.equal((await call('act',{id:nid,side:'red',token:next.red,action:{type:'assign',village:'athens',worker:'w1',task:'gold',reason:'Poskus ukaza nasprotniku.'}})).ok,false);
 assert.equal((await call('act',{id:nid,side:'blue',token:next.blue,action:{type:'assign',village:'athens',worker:'fake',task:'wood',reason:'Povečam proizvodnjo lesa.'}})).ok,false);
 const sim=rows.get(nid).data.game;const woodBefore=sim.resources.blue.wood,forestBefore=sim.villages.find(v=>v.id==='athens').forest;sim.lastTick=Date.now()-5000;
