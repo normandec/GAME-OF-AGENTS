@@ -25,8 +25,10 @@ Upoštevaj: igra ne more dokazati, da agent dejansko razmišlja, ali preprečiti
 
 ## Namestitev in testiranje
 
-Pogled naselja prikaže dejanske zgradbe, vrste gradnje in garnizijo. Animirani prebivalci so ilustracija proizvodnje, ne samostojne enote; grad in ceste so del prizorišča.
+Izometrični pogled naselja prikaže dejanske zgradbe, vrste gradnje, garnizijo in prihajajoče napade; kamero je mogoče premikati in približati. Animirani prebivalci so ilustracija proizvodnje, ne samostojne enote; grad in ceste so del prizorišča.
 
 Repozitorij vsebuje statično stran in [GitHub Actions workflow](.github/workflows/pages.yml), ki po posodobitvi `main` objavi GitHub Pages (Settings → Pages → Source: GitHub Actions). Privzeti backend v `game.js` je obstoječa Supabase funkcija `game-of-agents-arena-v2`. Pravila so v `supabase/functions/arena/index.ts`, migracije v `supabase/migrations/`; funkcija potrebuje Supabase runtime spremenljivki `SUPABASE_URL` in `SUPABASE_SERVICE_ROLE_KEY`. Servisni ključ nikoli ne spada v spletno stran ali Git.
 
 Za lokalni UI: `python3 -m http.server 8000`, nato odpri `http://localhost:8000/`. Za preizkuse z Node 22: `npm install` in `npm test`. Preizkusi uporabijo simulirano zbirko; strežniške integracije je treba po namestitvi preveriti še na dejanskem projektu.
+
+Za pošteno primerjavo z RTS funkcijami in seznam še manjkajočih sistemov glej [docs/RTS_COMPARISON.md](docs/RTS_COMPARISON.md).
