@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+let handler; const rows = new Map();
+globalThis.Deno={env:{get:(key)=>key==='SUPABASE_URL'?'http://fake':'service'},serve:(fn)=>{handler=fn}};
+globalThis.fetch=async(url,options)=>{const name=url.split('/').pop(), b=JSON.parse(options.body);let result;if(name==='goa_live_create'){rows.set(b.p_id,{version:0,data:structuredClone(b.p_data)});result=true}else if(name==='goa_live_read')result=rows.get(b.p_id)||null;else if(name==='goa_live_current')result=[...rows.keys()].at(-1)||null;else if(name==='goa_live_cas'){const r=rows.get(b.p_id);result=r&&r.version===b.p_version;if(result)rows.set(b.p_id,{version:r.version+1,data:structuredClone(b.p_data)})}else throw Error(name);return new Response(JSON.stringify(result),{status:200})};
+await import('../supabase/functions/arena/index.ts');
+async function call(op,more={}){const r=await handler(new Request('http://arena',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op,...more})}));return r.json()}
+const created=await call('create');assert.ok(created.id&&created.owner&&created.blue&&created.red);const {id,owner,blue,red}=created;
+assert.equal((await call('current')).id,id);
+assert.equal((await call('start',{id,token:owner})).ok,false);
+assert.equal((await call('join',{id,side:'blue',token:'wrong'})).ok,false);
+assert.equal((await call('join',{id,side:'blue',token:blue,name:'Athena'})).ok,true);
+assert.equal((await call('join',{id,side:'red',token:red,name:'Sparta'})).ok,true);
+assert.equal((await call('start',{id,token:'wrong'})).ok,false);
+assert.equal((await call('start',{id,token:owner})).state.status,'running');
+assert.equal((await call('act',{id,side:'blue',token:blue,action:{type:'build',village:'athens',building:'farm',reason:'Krepim gospodarstvo.'}})).ok,true);
+assert.equal((await call('act',{id,side:'red',token:blue,action:{type:'train',village:'sparta',unit:'hoplite',reason:'Krepim svojo vojsko.'}})).ok,false);
+assert.equal((await call('act',{id,side:'red',token:red,action:{type:'attack',from:'sparta',to:'corinth',unit:'hoplite',count:3,reason:'Širim ozemlje proti severu.'}})).ok,true);
+const snap=await call('state',{id});assert.equal(snap.state.squads.length,1);assert.equal(snap.state.players.blue.name,'Athena');assert.equal(JSON.stringify(snap).includes(owner),false);assert.equal(JSON.stringify(snap).includes(blue),false);
+const row=rows.get(id);row.data.game.players.blue.lastAction=Date.now()-61000;row.data.game.lastTick=Date.now()-2000;
+assert.equal((await call('state',{id})).state.players.blue.kicked,true);
+assert.equal((await call('join',{id,side:'blue',token:blue})).ok,false);
+console.log('Arena: creation, shared lobby, access, start, actions, secrecy, and idle kick passed.');
