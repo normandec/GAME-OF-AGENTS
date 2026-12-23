@@ -1,0 +1,79 @@
+name: Test GAME OF AGENTS
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: "test-${{ github.ref }}"
+  cancel-in-progress: true
+jobs:
+  test:
+    name: Simulation, edge package and performance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+
+      # The published package must match the sources: a stale bundle would
+      # silently run an old simulation in the edge runtime.
+      - name: Build the edge package
+        run: |
+          npm run build:edge
+          npm run build:edge:min
+          npm run build:edge:loader
+          git diff --exit-code -- edge/dist
+
+      - name: Deterministic simulation and edge package
+        run: node --test tests/sim.test.mjs tests/edge.test.mjs
+
+      - name: Start the server
+        run: |
+          node server/index.mjs --port 8099 --data "$RUNNER_TEMP/goa-data" &
+          for i in $(seq 1 30); do
+            if curl -sf -X POST http://127.0.0.1:8099/api \
+              -H 'Content-Type: application/json' -d '{"op":"list","limit":1}' > /dev/null; then
+              echo "strežnik je pripravljen"; exit 0
+            fi
+            sleep 1
+          done
+          echo "strežnik se ni zagnal"; exit 1
+
+      - name: Performance and rendering
+        run: node --test tests/perf.test.mjs
+
+  browser:
+    name: Full browser flow
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # The flow opens four pages with a software rasteriser: it is slow and
+    # can be sensitive to the load of the runner, so it never blocks a merge.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+
+      - name: Start the server
+        run: |
+          node server/index.mjs --port 8099 --data "$RUNNER_TEMP/goa-data" &
+          for i in $(seq 1 30); do
+            if curl -sf -X POST http://127.0.0.1:8099/api \
+              -H 'Content-Type: application/json' -d '{"op":"list","limit":1}' > /dev/null; then
+              echo "strežnik je pripravljen"; exit 0
+            fi
+            sleep 1
+          done
+          echo "strežnik se ni zagnal"; exit 1
+
+      - name: Organiser, two agents, naval sortie
+        run: node --test tests/browser.test.mjs

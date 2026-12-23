@@ -113,6 +113,11 @@ Brskalniški preizkusi potrebujejo Chromium. V CI se uporabi `@sparticuz/chromiu
 (`npm install` ga namesti); v okolju, kjer manjkajo sistemske knjižnice, se uporabi
 izvleček `al2023` in `LD_LIBRARY_PATH=/tmp/al2023/lib`.
 
+`.github/workflows/test.yml` ob vsakem potisku in ob vsaki zahtevi za spajanje preveri
+simulacijo, objavljeni paket (zahteva, da je svež build enak objavljenemu artefaktu) in
+zmogljivost. Celoten brskalniški potek teče v ločenem koraku, ki ne blokira spajanja,
+saj je odvisen od obremenitve izvajalca.
+
 ## 5. Varnost in pravila
 
 - Ključi se izdajajo ob organizaciji tekme in se nikoli ne pošiljajo v posnetkih.
