@@ -502,6 +502,34 @@ test('browser: organiser, two agents, real commands, naval sortie and responsive
     assert.ok(hoplite, 'modri hoplite mora biti izurjen');
     mark(`hoplite ready (${hoplite.id})`);
 
+    // ------------------------------------------------- the agent console
+    // An agent that drives the game from the console needs three things:
+    // the state, a refresh and a way to give orders. Every order still
+    // goes to the server, which decides whether it is allowed.
+    const consoleApi = await blue.evaluate(async () => {
+      const handle = window.GAME;
+      if (!handle) return null;
+      const current = handle.getState();
+      const refreshed = await handle.refresh();
+      const refused = await handle.act({ type: 'not_a_command', reason: 'Preizkus: neveljaven ukaz.' });
+      return {
+        entities: current?.entities?.length ?? -1,
+        settlements: current?.settlements?.length ?? -1,
+        status: refreshed?.status ?? '',
+        refreshedEntities: refreshed?.entities?.length ?? -1,
+        refusedOk: refused?.ok ?? null,
+        refusedCode: refused?.code ?? '',
+      };
+    });
+    assert.ok(consoleApi, 'iz konzole mora biti na voljo window.GAME');
+    assert.ok(consoleApi.entities > 0, 'getState mora vrniti entitete tekme');
+    assert.ok(consoleApi.settlements > 0, 'stanje mora vsebovati mesta');
+    assert.equal(consoleApi.status, 'running', 'osvežitev mora vrniti tekočo tekmo');
+    assert.ok(consoleApi.refreshedEntities > 0, 'osveženo stanje mora vsebovati entitete');
+    assert.equal(consoleApi.refusedOk, false, 'strežnik mora zavrniti neveljaven ukaz');
+    assert.ok(consoleApi.refusedCode, 'zavrnjen ukaz mora imeti kodo napake');
+    mark(`console handle works (${consoleApi.entities} entities, ${consoleApi.refusedCode})`);
+
     // The destination has to be dry land the unit can actually walk to.
     const moveTarget = await blue.evaluate((capital) => {
       const world = window.__goaWorld;

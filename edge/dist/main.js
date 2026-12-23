@@ -1338,6 +1338,8 @@ var NavGrid = class {
 // shared/sim.js
 var DT_MAX = 0.5;
 var MAX_CATCHUP_STEPS = 1400;
+var MAX_CATCHUP_MS = 2e3;
+var CATCHUP_TOLERANCE = 1.2;
 var nowMs = () => Date.now();
 var SpatialHash = class {
   constructor(cellSize = 6) {
@@ -1874,13 +1876,17 @@ var Match = class {
   tickTo(targetMs) {
     if (this.status === "waiting") return 0;
     if (this.status === "finished" || this.status === "cancelled") {
-      this.checkIdle(targetMs);
+      this.checkIdle();
       return 0;
     }
+    const elapsed = this.lastCallAt === void 0 ? 0 : Math.max(0, targetMs - this.lastCallAt);
+    this.lastCallAt = targetMs;
+    const allowance = Math.min(elapsed * CATCHUP_TOLERANCE + 250, MAX_CATCHUP_MS);
+    const limit = this.lastTick === void 0 ? targetMs : Math.min(targetMs, this.lastTick + allowance);
     let steps = 0;
-    while (this.lastTick === void 0 || this.lastTick < targetMs) {
-      const from = this.lastTick === void 0 ? targetMs : this.lastTick;
-      const dt = Math.min(DT_MAX, (targetMs - from) / 1e3);
+    while (this.lastTick === void 0 || this.lastTick < limit) {
+      const from = this.lastTick === void 0 ? limit : this.lastTick;
+      const dt = Math.min(DT_MAX, (limit - from) / 1e3);
       if (dt <= 0) break;
       this.lastTick = from + dt * 1e3;
       this.step(dt);
@@ -1902,7 +1908,7 @@ var Match = class {
     this.updateResearch(dt);
     this.updateCapture(dt);
     this.updateUpkeep(dt);
-    this.checkIdle(nowMs());
+    this.checkIdle();
   }
   rebuildHash() {
     this.hash.clear();
@@ -2887,12 +2893,16 @@ var Match = class {
     });
   }
   // ------------------------------------------------------------------- idle
-  checkIdle(at) {
+  /**
+   * The inactivity rule counts the clock of the game and not the clock of
+   * the wall: a slow server must not punish an agent that keeps playing.
+   */
+  checkIdle() {
     if (this.status !== "running") return;
     for (const side of ["blue", "red"]) {
       const player = this.players[side];
       if (!player.connected || player.kicked) continue;
-      const idleFor = at - player.lastActionAt;
+      const idleFor = (this.simTime - player.lastActionAt) * 1e3;
       if (idleFor > MATCH_RULES.idleLimitMs) {
         player.kicked = true;
         player.connected = false;
@@ -3058,7 +3068,7 @@ var Match = class {
     if (!handler) throw new CommandError("INVALID_COMMAND", `Neznana akcija: ${type}`);
     const result = handler.call(this, side, command, reason);
     player.actionTimes.push(at);
-    player.lastActionAt = at;
+    player.lastActionAt = this.simTime;
     player.accepted++;
     this.stats[side].commandsAccepted++;
     this.commands.push({ side, type, reason, at, tick: this.tickCount, payload: sanitizedPayload(command) });
@@ -3486,7 +3496,7 @@ var Match = class {
     if (player.kicked) throw new CommandError("PLAYER_KICKED", "Agent je bil izklju\u010Den zaradi nedejavnosti.");
     player.connected = true;
     player.name = String(name || player.name).slice(0, 40);
-    if (this.status === "running") player.lastActionAt = at;
+    if (this.status === "running") player.lastActionAt = this.simTime;
     this.pushEvent("player_joined", `${player.name} se je pridru\u017Eil`, { side, importance: 3 });
   }
   start(at = nowMs()) {
@@ -3497,8 +3507,9 @@ var Match = class {
     this.status = "running";
     this.startedAt = at;
     this.lastTick = at;
-    this.players.blue.lastActionAt = at;
-    this.players.red.lastActionAt = at;
+    this.lastCallAt = at;
+    this.players.blue.lastActionAt = this.simTime;
+    this.players.red.lastActionAt = this.simTime;
     this.pushEvent("match_started", "Organizator je za\u010Del bitko!", { importance: 8 });
   }
   // ------------------------------------------------------------- observation
@@ -3560,7 +3571,7 @@ var Match = class {
       kicked: player.kicked,
       ready: player.ready,
       lastActionAt: player.lastActionAt,
-      idleRemainingMs: Math.max(0, MATCH_RULES.idleLimitMs - (nowMs() - player.lastActionAt)),
+      idleRemainingMs: Math.max(0, MATCH_RULES.idleLimitMs - (this.simTime - player.lastActionAt) * 1e3),
       stock,
       population: this.population(side),
       populationCap: this.populationCap(side),
@@ -3692,6 +3703,7 @@ function serializeMatch(match) {
     createdAt: match.createdAt,
     startedAt: match.startedAt,
     lastTick: match.lastTick || 0,
+    lastCallAt: match.lastCallAt || 0,
     tickCount: match.tickCount,
     simTime: match.simTime,
     eventSeq: match.eventSeq,
@@ -3714,6 +3726,7 @@ function deserializeMatch(data) {
   match.winReason = data.winReason;
   match.startedAt = data.startedAt;
   match.lastTick = data.lastTick;
+  match.lastCallAt = data.lastCallAt || data.lastTick || 0;
   match.tickCount = data.tickCount || 0;
   match.simTime = data.simTime || 0;
   match.eventSeq = data.eventSeq || 0;
