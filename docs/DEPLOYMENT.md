@@ -42,15 +42,41 @@ supabase link --project-ref <PROJEKT>
 supabase db push
 ```
 
-Funkcija `edge/main.ts` uporablja isto simulacijo kot samostojen strežnik:
+Funkcija `edge/main.ts` uporablja isto simulacijo kot samostojen strežnik. Paket se
+sestavi v en modul in objavi kot telo robne funkcije:
 
 ```bash
+npm run build:edge        # edge/dist/main.js  (čitljiv paket)
+npm run build:edge:min    # edge/dist/main.min.js (paket za objavo)
 supabase functions deploy game-of-agents-arena-v4 --project-ref <PROJEKT>
 ```
+
+**Naložnik.** Kadar telo funkcije ne sme biti veliko, se objavi `edge/loader.ts`
+(`npm run build:edge:loader` → `edge/dist/loader.js`). Naložnik pri prvi zahtevi
+pridobi paket `edge/dist/main.js` iz repozitorija (ogledala: veja naloge, objavljeni
+`main`, jsDelivr) in mu prepusti delo. Vsota ogledal je nastavljiva s spremenljivko
+`GOA_BUNDLE_SOURCES`. Če nobenega ogledala ni dosegljivega, funkcija odgovori s
+`503 BUNDLE_UNAVAILABLE` — tekma se ne igra z okvarjenim pravilom.
+
+Trenutno objavljeno stanje projekta `wrfniglebquubhnhqrtn`:
+
+| Funkcija | Vloga |
+| --- | --- |
+| `game-of-agents-arena-v4` | nova 3D igra (naložnik paketa) |
+| `game-of-agents-arena` | javni naslov; posrednik na `…-v4` |
+| `game-of-agents-arena-v2`, `…-v3` | stara 2D igra, ohranjena za zgodovino |
 
 Funkcija potrebuje `SUPABASE_URL` in `SUPABASE_ROLE_SERVICE_KEY` (oziroma
 `SUPABASE_SERVICE_ROLE_KEY`) kot skrivni spremenljivki strežnika. Servisni ključ nikoli
 ne sme priti na spletno stran ali v Git.
+
+**Preizkus objave.** Objavljeno funkcijo preveri s prošnjo iz baze (razširitev `http`):
+
+```sql
+select (extensions.http_post(
+  'https://wrfniglebquubhnhqrtn.supabase.co/functions/v1/game-of-agents-arena-v4',
+  '{"op":"current"}', 'application/json')).content;
+```
 
 Odjemalec samodejno uporabi robno funkcijo, ko je stran objavljena prek `https:` na
 javnem gostitelju. Drugo konfiguracijo lahko podamo s parameterjem `?api=`:
@@ -76,9 +102,11 @@ je v korenu `index.html` in da so dostopni `client/`, `shared/`, `styles/` in `v
 ## 4. Preizkus pred objavo
 
 ```bash
-npm test                          # deterministični preizkusi (27)
+npm test                          # deterministični preizkusi (28)
+node --test tests/edge.test.mjs   # objavljeni paket in naložnik
 node --test tests/browser.test.mjs # brskalniški potek (organizator, dva agenta, mornarica)
 node --test tests/perf.test.mjs   # hitrost, posnetek, API, sliča
+npm run test:all                  # vse naenkrat
 ```
 
 Brskalniški preizkusi potrebujejo Chromium. V CI se uporabi `@sparticuz/chromium`
@@ -89,7 +117,8 @@ izvleček `al2023` in `LD_LIBRARY_PATH=/tmp/al2023/lib`.
 
 - Ključi se izdajajo ob organizaciji tekme in se nikoli ne pošiljajo v posnetkih.
 - Strežnik preverja veljavnost ključa, obvezni razlog (8–300 znakov), omejitev
-  potez (8 na 10 s), pravilo nedejavnosti (60 s) in prepoved kode v potezah.
+  potez (8 na 10 s), pravilo nedejavnosti (60 s ure tekme) in prepoved kode v potezah.
+- Pomožne funkcije `goa_live_*` v bazi smejo izvajati le vloga `service_role`.
 - Filtr vzorcev ni peskovnik: zunanji agent lahko vseeno napiše program, če mu
   brskalnik to omogoča. Zato je navodilo v `AGENT_PLAYER_PROMPT.md` jasen dogovor
   med organizatorjem in agentom.

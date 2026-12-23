@@ -477,7 +477,7 @@ test('TEST 017 — pravilo 60 sekund: prag, srčni utrip in neveljavni ukaz', ()
   assert.equal(match.winner, 'red');
 });
 
-test('TEST 017c — pravilo nedejavnosti šteje uro tekme, ne ure stene', () => {
+test('TEST 017d — pravilo nedejavnosti šteje uro tekme, ne ure stene', () => {
   const match = newMatch();
   const player = match.players.blue;
   // The wall clock may run for hours while the simulation stands still: the

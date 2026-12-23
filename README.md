@@ -78,13 +78,22 @@ Podrobnosti: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 ```bash
 npm install
 node server/index.mjs --port 8099 --data /tmp/goa-data   # igra in API
-npm test                                                   # deterministični preizkusi
+npm test                                                   # deterministični preizkusi (28)
+node --test tests/edge.test.mjs                           # objavljeni paket in naložnik
 node --test tests/browser.test.mjs                        # brskalniški potek
 node --test tests/perf.test.mjs                          # hitrost in sliča
+npm run test:all                                          # vse naenkrat
 ```
 
 Preizkusi uporabljajo simulirano shrano in potrebujejo tekoč strežnik za brskalniški in
 zmogljivostni preizkus (`BASE_URL`, privzeto `http://127.0.0.1:8099`).
+
+## Objava
+
+Igra je objavljena kot robna funkcija `game-of-agents-arena-v4` v projektu
+`wrfniglebquubhnhqrtn`; javni naslov `game-of-agents-arena` je posrednik nanjo. Podrobnosti
+namestitve, vključno z objavo paketa in njegovo preverjanje, so v
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Objekt obris
 
