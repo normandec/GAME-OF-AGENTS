@@ -11,7 +11,7 @@
     "test:browser": "node --test tests/browser.test.mjs",
     "test:edge": "node --test tests/edge.test.mjs",
     "test:perf": "node --test tests/perf.test.mjs",
-    "test:all": "node --test tests/sim.test.mjs tests/edge.test.mjs tests/browser.test.mjs tests/perf.test.mjs"
+    "test:all": "node --test --test-concurrency=1 tests/sim.test.mjs tests/edge.test.mjs tests/browser.test.mjs tests/perf.test.mjs"
   },
   "devDependencies": {
     "@sparticuz/chromium": "^158.0.1",

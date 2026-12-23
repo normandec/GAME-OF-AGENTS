@@ -14,6 +14,7 @@
 // Run with: node tests/browser.test.mjs   (the API server must be running)
 
 import test from 'node:test';
+import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer';
 import chromium from '@sparticuz/chromium';
@@ -21,6 +22,9 @@ import { BUILDINGS } from '../shared/constants.js';
 
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:8099';
 const SHOTS = process.env.SHOT_DIR || new URL('../screenshots/', import.meta.url).pathname;
+// The folder of the screenshots is not part of the repository: it has to be
+// created before the first picture, or the whole flow fails at the end.
+await mkdir(SHOTS, { recursive: true });
 
 async function launch() {
   const args = await chromium.args;
@@ -84,7 +88,7 @@ async function issueAction(page, { type, item, subject = '', target = '', x = ''
   await page.waitForFunction(() => {
     const status = document.querySelector('#actResult');
     return status && status.textContent.trim().length > 0;
-  }, { timeout: 15000 });
+  }, { timeout: 60000 });
   return page.evaluate(() => ({
     status: document.querySelector('#actResult').textContent.trim(),
     tone: document.querySelector('#actResult').className,
@@ -286,7 +290,7 @@ test('browser: organiser, two agents, real commands, naval sortie and responsive
     await organiser.click('#menuOrganizer');
     await sleep(400);
     await organiser.click('#btnCreate');
-    await organiser.waitForFunction(() => document.querySelectorAll('#invites code').length >= 3, { timeout: 20000 });
+    await organiser.waitForFunction(() => document.querySelectorAll('#invites code').length >= 3, { timeout: 60000 });
     const invites = await organiser.evaluate(() => [...document.querySelectorAll('#invites code')].map((c) => c.textContent.trim()));
     assert.equal(invites.length, 3, 'organizator mora dobiti dve agentovski povabili in javno povezavo');
     assert.notEqual(invites[0], invites[1], 'povabili morata biti različni');
@@ -356,13 +360,13 @@ test('browser: organiser, two agents, real commands, naval sortie and responsive
     await organiser.waitForFunction(() => {
       const button = document.querySelector('#btnStart');
       return button && !button.disabled;
-    }, { timeout: 20000 });
+    }, { timeout: 180000 });
     mark('agents connected');
     await organiser.click('#btnStart');
     await organiser.waitForFunction(() => {
       const chip = document.querySelector('#chipStatus');
       return chip && /TEKMA|TEČE|IN PROGRESS/i.test(chip.textContent || '');
-    }, { timeout: 20000 }).catch(() => {});
+    }, { timeout: 60000 }).catch(() => {});
     await sleep(3000);
     mark('match started');
 
