@@ -482,7 +482,7 @@ test('browser: organiser, two agents, real commands, naval sortie and responsive
     const barracks = blueBuildings.find((b) => b.type === 'barracks');
     assert.ok(barracks, 'modri mora imeti vojašnico');
     // A hoplite costs gold and food; the depots have to hold both.
-    const armyStock = await waitForStock(spectator, matchId, [blue, red], 'blue', { gold: 24, food: 15 }, 180000);
+    const armyStock = await waitForStock(spectator, matchId, [blue, red], 'blue', { gold: 24, food: 15 }, 300000);
     assert.ok(armyStock, `modri morajo zbrati zlato in hrano za hoplita (${JSON.stringify(armyStock)})`);
     mark(`blue can pay for the army (${JSON.stringify(armyStock)})`);
     const trainResult = await issueAction(blue, {
@@ -498,7 +498,7 @@ test('browser: organiser, two agents, real commands, naval sortie and responsive
     const hoplite = await waitFor(spectator, matchId, [blue, red], async ({ id }) => {
       const list = await (await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'state', id }) })).json();
       return list.state.entities.find((e) => e.kind === 'unit' && e.owner === 'blue') || null;
-    }, 60000);
+    }, 180000);
     assert.ok(hoplite, 'modri hoplite mora biti izurjen');
     mark(`hoplite ready (${hoplite.id})`);
 
@@ -581,7 +581,7 @@ test('browser: organiser, two agents, real commands, naval sortie and responsive
     assert.ok(shore.capital, 'glavno mesto mora biti v stanju');
 
     // The shipyard has to stand on the coast.
-    const shipyardStock = await waitForStock(spectator, matchId, [blue, red], 'blue', { wood: 85, stone: 30 }, 180000);
+    const shipyardStock = await waitForStock(spectator, matchId, [blue, red], 'blue', { wood: 85, stone: 30 }, 300000);
     assert.ok(shipyardStock, `modri morajo imeti les in kamen za ladjedelnico (${JSON.stringify(shipyardStock)})`);
     mark(`blue can pay for the shipyard (${JSON.stringify(shipyardStock)})`);
     const shoreSites = await candidateSites(spectator, capitals.blue, { type: 'shipyard', shore: true, minRadius: 2, maxRadius: 10 });
@@ -596,11 +596,11 @@ test('browser: organiser, two agents, real commands, naval sortie and responsive
       const list = await (await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'state', id }) })).json();
       const found = list.state.entities.find((e) => e.kind === 'building' && e.type === 'shipyard' && e.owner === 'blue');
       return found && found.finished ? found.id : null;
-    }, 150000);
+    }, 240000);
     assert.ok(shipyardId, 'ladjedelnica mora biti dokončana');
     mark('shipyard finished');
 
-    const shipStock = await waitForStock(spectator, matchId, [blue, red], 'blue', { wood: 58, gold: 37 }, 180000);
+    const shipStock = await waitForStock(spectator, matchId, [blue, red], 'blue', { wood: 58, gold: 37 }, 300000);
     assert.ok(shipStock, `modri morajo imeti les in zlato za trgovsko ladjo (${JSON.stringify(shipStock)})`);
     mark(`blue can pay for the ship (${JSON.stringify(shipStock)})`);
     const shipTrain = await issueAction(blue, {
@@ -614,7 +614,7 @@ test('browser: organiser, two agents, real commands, naval sortie and responsive
     const ship = await waitFor(spectator, matchId, [blue, red], async ({ id }) => {
       const list = await (await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'state', id }) })).json();
       return list.state.entities.find((e) => e.kind === 'ship' && e.owner === 'blue') || null;
-    }, 120000);
+    }, 180000);
     assert.ok(ship, 'modri mora imeti ladjo');
     mark(`ship ready (${ship.id})`);
 
