@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node server/index.mjs --port 8099 --data .data",
     "build:edge": "esbuild edge/main.ts --bundle --format=esm --platform=neutral --target=es2022 --outfile=edge/dist/main.js",
-    "build:edge:loader": "esbuild edge/loader.ts --bundle --format=esm --platform=neutral --target=es2022 --outfile=edge/dist/loader.js",
+    "build:edge:min": "esbuild edge/main.ts --bundle --format=esm --platform=neutral --target=es2022 --minify --outfile=edge/dist/main.min.js",
+    "build:edge:loader": "esbuild edge/loader.ts --bundle --format=esm --platform=neutral --target=es2022 --charset=utf8 --outfile=edge/dist/loader.js",
     "test": "node --test tests/sim.test.mjs",
     "test:browser": "node --test tests/browser.test.mjs",
     "test:edge": "node --test tests/edge.test.mjs",

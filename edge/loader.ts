@@ -12,8 +12,9 @@
 const DEFAULT_SOURCES = [
   // The branch of the current work first, then the published main branch.
   'https://raw.githubusercontent.com/normandec/GAME-OF-AGENTS/arena/847b5d75-game-of-agents/edge/dist/main.js',
-  'https://cdn.jsdelivr.net/gh/normandec/GAME-OF-AGENTS@main/edge/dist/main.js',
+  'https://cdn.jsdelivr.net/gh/normandec/GAME-OF-AGENTS@arena/847b5d75-game-of-agents/edge/dist/main.js',
   'https://raw.githubusercontent.com/normandec/GAME-OF-AGENTS/main/edge/dist/main.js',
+  'https://cdn.jsdelivr.net/gh/normandec/GAME-OF-AGENTS@main/edge/dist/main.js',
 ];
 
 // A host may point the loader at another mirror of the bundle.

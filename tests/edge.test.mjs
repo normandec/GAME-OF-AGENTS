@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 
 const REASON = 'Preizkus roba funkcije.';
@@ -63,8 +64,8 @@ function fakeSupabase() {
   };
 }
 
-/** Loads the bundled edge function with a stubbed Deno runtime. */
-async function loadEdge() {
+/** Builds the edge function into a single module. */
+async function buildEdge(options = {}) {
   const bundle = await build({
     entryPoints: ['edge/main.ts'],
     bundle: true,
@@ -72,7 +73,14 @@ async function loadEdge() {
     platform: 'neutral',
     target: 'es2022',
     write: false,
+    ...options,
   });
+  return bundle.outputFiles[0].text;
+}
+
+/** Loads the bundled edge function with a stubbed Deno runtime. */
+async function loadEdge(source) {
+  const code = source ?? await buildEdge();
   const supabase = fakeSupabase();
   let handler = null;
   globalThis.Deno = {
@@ -84,10 +92,9 @@ async function loadEdge() {
   const originalFetch = globalThis.fetch;
   // The stub stays in place: the function talks to Supabase while it runs.
   globalThis.fetch = supabase.fetch;
-  const source = bundle.outputFiles[0].text;
   // A unique fragment keeps the module registry from serving a cached copy:
   // the bundle has to run again to register its handler.
-  const url = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}#${Date.now()}`;
+  const url = `data:text/javascript;base64,${Buffer.from(code).toString('base64')}#${Date.now()}`;
   await import(url);
   assert.ok(handler, 'robna funkcija se mora registrirati pri Deno.serve');
   const call = async (payload) => {
@@ -143,7 +150,7 @@ test('edge: the loader serves the bundle from a mirror', async () => {
   });
   try {
     const source = loader.outputFiles[0].text;
-    const url = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}#${Date.now()}`;
+    const url = `data:text/javascript;base64,${Buffer.from(code).toString('base64')}#${Date.now()}`;
     await import(url);
     assert.ok(handler, 'naložnik mora registrirati strežnik');
     // The bundle registers its own handler, the loader only stands by.
@@ -157,6 +164,27 @@ test('edge: the loader serves the bundle from a mirror', async () => {
     files.close();
     if (originalEnv === undefined) delete process.env.GOA_BUNDLE_SOURCES;
     else process.env.GOA_BUNDLE_SOURCES = originalEnv;
+  }
+});
+
+test('edge: the deployable artifact runs the protocol and is up to date', async () => {
+  // The artifact that is published to the edge runtime is the minified
+  // module. It has to behave like the source and it must not be stale.
+  const fresh = await buildEdge({ minify: true });
+  const published = await readFile(new URL('../edge/dist/main.min.js', import.meta.url), 'utf8');
+  assert.equal(published, fresh, 'objavljeni paket mora biti enak svežemu gradnji');
+
+  const { call, restore } = await loadEdge(published);
+  try {
+    const created = await call({ op: 'create', seed: 'artifact' });
+    assert.equal(created.status, 200);
+    assert.equal(created.body.ok, true);
+    const state = await call({ op: 'state', id: created.body.id });
+    assert.equal(state.body.ok, true);
+    assert.ok(state.body.state.entities.length > 0, 'paket mora vsebovati entitete');
+    assert.ok(state.body.state.settlements.length >= 2, 'paket mora vsebovati mesta');
+  } finally {
+    restore();
   }
 });
 

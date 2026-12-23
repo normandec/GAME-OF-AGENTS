@@ -2,8 +2,9 @@
 var DEFAULT_SOURCES = [
   // The branch of the current work first, then the published main branch.
   "https://raw.githubusercontent.com/normandec/GAME-OF-AGENTS/arena/847b5d75-game-of-agents/edge/dist/main.js",
-  "https://cdn.jsdelivr.net/gh/normandec/GAME-OF-AGENTS@main/edge/dist/main.js",
-  "https://raw.githubusercontent.com/normandec/GAME-OF-AGENTS/main/edge/dist/main.js"
+  "https://cdn.jsdelivr.net/gh/normandec/GAME-OF-AGENTS@arena/847b5d75-game-of-agents/edge/dist/main.js",
+  "https://raw.githubusercontent.com/normandec/GAME-OF-AGENTS/main/edge/dist/main.js",
+  "https://cdn.jsdelivr.net/gh/normandec/GAME-OF-AGENTS@main/edge/dist/main.js"
 ];
 var configured = (Deno.env.get("GOA_BUNDLE_SOURCES") || "").split(",").map((value) => value.trim()).filter(Boolean);
 var SOURCES = configured.length ? configured : DEFAULT_SOURCES;
@@ -22,7 +23,7 @@ for (const source of SOURCES) {
     const response = await fetch(source);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const code = await response.text();
-    if (!code.includes("Deno.serve")) throw new Error("bundle ne vsebuje stre\u017Enika");
+    if (!code.includes("Deno.serve")) throw new Error("bundle ne vsebuje strežnika");
     await import(`data:text/javascript;base64,${toBase64(code)}`);
     failure = null;
     break;
@@ -31,7 +32,7 @@ for (const source of SOURCES) {
   }
 }
 if (failure) {
-  console.error("nalo\u017Enik ni mogel pridobiti paketa:", failure);
+  console.error("naložnik ni mogel pridobiti paketa:", failure);
   Deno.serve(() => new Response(
     JSON.stringify({ ok: false, code: "BUNDLE_UNAVAILABLE", error: "Paket simulacije ni dosegljiv." }),
     { status: 503, headers: { "Content-Type": "application/json" } }
