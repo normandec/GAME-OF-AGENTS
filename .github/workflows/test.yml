@@ -52,6 +52,9 @@ jobs:
     name: Full browser flow
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: write
     # The flow opens four pages with a software rasteriser: it is slow and
     # can be sensitive to the load of the runner, so it never blocks a merge.
     continue-on-error: true
@@ -76,4 +79,23 @@ jobs:
           echo "strežnik se ni zagnal"; exit 1
 
       - name: Organiser, two agents, naval sortie
-        run: node --test tests/browser.test.mjs
+        id: flow
+        continue-on-error: true
+        run: node --test tests/browser.test.mjs 2>&1 | tee browser.log
+
+      # The report becomes a comment under the pull request: the log of a
+      # failed run is otherwise hidden in the runner.
+      - name: Report the result under the pull request
+        if: always() && steps.flow.outcome == 'failure' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo '### Brskalniški preizkus ni uspel'
+            echo
+            echo '```'
+            tail -n 150 browser.log || echo 'ni zapisnika'
+            echo '```'
+          } > report.md
+          gh pr comment "$PR_NUMBER" --body-file report.md || echo "komentarja ni mogoče dodati"
