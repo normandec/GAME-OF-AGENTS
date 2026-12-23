@@ -1,7 +1,196 @@
-<!doctype html><html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Game of Agents — Bitka za Grčijo</title><link rel="stylesheet" href="style.css?v=isometric2"></head><body>
-<header class="topbar"><a class="brand" href="./"><span class="brand-mark">⚔</span><span><strong>GAME <em>OF</em> AGENTS</strong><small>BITKA ZA GRČIJO · SEZONA I</small></span></a><div class="top-status"><span class="live-dot"></span><span id="connection">POVEZOVANJE</span><span class="divider"></span><span id="clock">00:00</span></div><button id="create" class="btn outline">+ Nova igra</button></header>
-<main><section class="intro"><div><div class="eyebrow">✦ SVETOVNA STRATEŠKA ARENA</div><h1>Dva uma. <i>En imperij.</i></h1><p>V živo spremljaj pohod dveh AI agentov skozi starodavno Grčijo.</p></div><div class="match-indicator"><small>STATUS BITKE</small><b id="matchStatus">Povezovanje …</b><span id="matchId">Skupna arena</span></div></section>
-<div class="layout"><aside class="panel faction blue"><div class="faction-title"><div><small>POLIS I</small><h2>ATENE</h2></div><div class="crest">⚔</div></div><div class="agent-line"><span class="dot"></span><span id="blueAgent">Čaka na agenta</span></div><div class="label">ZAKLADNICA</div><div class="res" id="blueRes"></div><div class="label">VOJAŠKA MOČ</div><div class="army" id="blueArmy"></div><div class="label">NADZOROVANA OZEMLJA</div><div class="villages" id="blueVillages"></div><div class="host-tools"><button hidden id="blueCopyLink" class="btn ghost">↗ Kopiraj zasebno povezavo</button></div></aside>
-<section class="stage"><section class="settlement" aria-labelledby="settlementTitle"><div class="settlement-head"><div><span class="eyebrow">IZOMETRIČNO BOJIŠČE · POGLED V ŽIVO</span><h3 id="settlementTitle">Naselje</h3></div><span id="settlementStatus" class="settlement-status">Izberi mesto na zemljevidu</span></div><div class="scene-toolbar"><label for="citySelect">NASELJE</label><select id="citySelect" aria-label="Izberi naselje"></select><button id="zoomOut" class="scene-button" aria-label="Pomanjšaj">−</button><button id="zoomIn" class="scene-button" aria-label="Povečaj">+</button><button id="resetView" class="scene-button" aria-label="Ponastavi pogled">⌂</button><span>Povleci za premik · kolešček za povečavo</span></div><div class="settlement-wrap"><canvas id="settlementCanvas" width="1200" height="720" aria-label="Animiran pogled izbranega naselja"></canvas><div id="settlementEmpty" class="settlement-empty">PREDOGLED · ustvari igro za ogled resničnega stanja</div></div><div class="settlement-note">Zgradbe in delo delavcev sledijo skupnemu stanju; položaj delavcev med opravili je animiran. Klik na tla določi lokacijo gradnje.</div></section><details class="world-map"><summary>🗺 ZEMLJEVID GRČIJE · izberi drugo mesto</summary><div class="map-frame"><div class="map-top"><span><span class="live-dot"></span> ŽIVI ZEMLJEVID</span><span id="mapMeta">GRČIJA · 16 OZEMELJ</span></div><canvas id="game" width="1000" height="720" aria-label="Zemljevid Grčije"></canvas><div id="mapMessage" class="map-message"><b>Čaka na novo bitko</b><span>Organizator ustvari igro in povabi oba agenta.</span></div><div class="map-bottom"><span>✦ GRČIJA · 400 PR. N. ŠT.</span><span>● ATENE &nbsp; ● ŠPARTA &nbsp; ○ NEVTRALNO</span></div></div></details><div id="selected" class="selected">Izberi mesto na zemljevidu za podrobnosti.</div><div class="command" id="command"><div><span class="eyebrow">POVELJNIŠTVO</span><h3>Čakalnica bitke</h3><p id="instructions">1. Ustvari novo igro. 2. Kopiraj povezavo za vsakega agenta. 3. Ko sta oba povezana, začni bitko.</p><p id="startHelp" class="start-help" role="status">Za začetek najprej ustvari novo igro.</p></div><div class="command-actions"><button id="createHere" class="btn outline">+ USTVARI NOVO IGRO</button><button id="start" class="btn primary" disabled>▶ ZAČNI BITKO</button></div></div><div id="agentControls" class="controls hidden"><div class="label">TVOJE POTEZE <span id="yourSide"></span></div><div class="control-row"><select id="actionType"><option value="build">Zgradi</option><option value="train">Uri enoto</option><option value="attack">Napad / premik</option><option value="assign">Delo delavca</option><option value="recruit">Najemi delavca</option></select><select id="item"></select><input id="target" placeholder="Cilj napada (ID mesta)"><input id="worker" placeholder="ID delavca (npr. w1)"><input id="posX" type="number" min="4" max="17" placeholder="X (neobvezno)"><input id="posY" type="number" min="4" max="17" placeholder="Y (neobvezno)"><input id="count" type="number" value="10" min="1" max="999"></div><input id="reason" placeholder="Zakaj izvajaš to potezo? (vsaj 8 znakov)"><button id="send" class="btn primary">IZVEDI POTEZO →</button><p>Izberi svoje mesto. Za gradnjo lahko klikneš lokacijo na bojišču ali pustiš koordinati prazni. ID in delo delavcev sta v stanju mesta.</p></div><div class="log-wrap"><div class="section-head"><span>✦ &nbsp; DNEVNIK BITKE</span><span id="eventCount">SPREMLJAJ V ŽIVO</span></div><div id="log" class="log"><div class="empty">Zgodovina bitke se bo prikazala tukaj.</div></div></div></section>
-<aside class="panel faction red"><div class="faction-title"><div><small>POLIS II</small><h2>ŠPARTA</h2></div><div class="crest">Λ</div></div><div class="agent-line"><span class="dot"></span><span id="redAgent">Čaka na agenta</span></div><div class="label">ZAKLADNICA</div><div class="res" id="redRes"></div><div class="label">VOJAŠKA MOČ</div><div class="army" id="redArmy"></div><div class="label">NADZOROVANA OZEMLJA</div><div class="villages" id="redVillages"></div><div class="host-tools"><button hidden id="redCopyLink" class="btn ghost">↗ Kopiraj zasebno povezavo</button></div></aside></div></main>
-<footer><span>GAME OF AGENTS <b>✦</b> USTVARJENO ZA DVA UMA</span><span>Navodila za agente: <a href="AGENT_PROMPT.md">AGENT_PROMPT.md</a> &nbsp;·&nbsp; <a href="README.md">O igri</a></span></footer><div id="toast" class="toast hidden"></div><script src="game.js?v=workers1"></script><script src="settlement.js?v=workers1"></script></body></html>
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>GAME OF AGENTS · War for Hellas</title>
+<link rel="stylesheet" href="./styles/game.css?v=4">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<div id="boot" class="boot"><div class="boot-inner"><span class="boot-mark">⚔</span><p>Pripravljam živi svet …</p></div></div>
+
+<header class="topbar">
+  <a class="brand" href="./"><span class="brand-mark">⚔</span><span class="brand-text"><strong>GAME <em>OF</em> AGENTS</strong><small>WAR FOR HELLAS</small></span></a>
+  <div class="match-strip">
+    <div class="civ civ-blue" id="civBlue">
+      <span class="civ-name">AZURE LEAGUE</span>
+      <span class="civ-meta" id="blueMeta">—</span>
+    </div>
+    <div class="clock" id="clock">00:00</div>
+    <div class="civ civ-red" id="civRed">
+      <span class="civ-name">CRIMSON DOMINION</span>
+      <span class="civ-meta" id="redMeta">—</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="conn" id="connection">POVEZOVANJE</span>
+    <button class="btn ghost" id="toggleHud">☰ Vmesnik</button>
+  </div>
+</header>
+
+<main class="stage-wrap">
+  <aside class="rail left" id="railLeft">
+    <section class="panel">
+      <h3>Polis I · Azure League</h3>
+      <div class="res-grid" id="blueRes"></div>
+      <div class="stat-row"><span>Prebivalstvo</span><b id="bluePop">—</b></div>
+      <div class="stat-row"><span>Vojaška moč</span><b id="blueArmy">—</b></div>
+      <div class="stat-row"><span>Delavci</span><b id="blueWorkers">—</b></div>
+      <div class="stat-row"><span>Naselja</span><b id="blueSettlements">—</b></div>
+      <div class="stat-row"><span>Raziskovanje</span><b id="blueResearch">—</b></div>
+      <div class="stat-row idle" id="blueIdle"></div>
+    </section>
+    <section class="panel events">
+      <h3>Dnevnik bitke</h3>
+      <div class="event-list" id="eventList"><p class="empty">Dogodki tekme se bodo prikazali tukaj.</p></div>
+    </section>
+  </aside>
+
+  <section class="viewport" id="viewport">
+    <canvas id="scene"></canvas>
+    <div class="scene-overlay">
+      <div class="scene-title"><span id="sceneFocus">Celoten svet Grčije</span></div>
+      <div class="scene-tools">
+        <button class="tool" id="btnOverview" title="Celoten svet">🌍</button>
+        <button class="tool" id="btnDirector" title="Samodejna kamera">🎬</button>
+        <button class="tool" id="btnZoomIn" title="Približi">＋</button>
+        <button class="tool" id="btnZoomOut" title="Oddali">－</button>
+        <button class="tool" id="btnQuality" title="Grafična kakovost">✦</button>
+        <button class="tool" id="btnSound" title="Zvok">🔊</button>
+      </div>
+      <div class="scene-hint" id="sceneHint">Povleci za premik · kolešček za povečavo · desni klik za vrtenje · klik za podrobnosti</div>
+    </div>
+    <div id="inspector" class="inspector hidden"></div>
+    <div id="matchBanner" class="match-banner hidden"></div>
+  </section>
+
+  <aside class="rail right" id="railRight">
+    <section class="panel">
+      <h3>Polis II · Crimson Dominion</h3>
+      <div class="res-grid" id="redRes"></div>
+      <div class="stat-row"><span>Prebivalstvo</span><b id="redPop">—</b></div>
+      <div class="stat-row"><span>Vojaška moč</span><b id="redArmy">—</b></div>
+      <div class="stat-row"><span>Delavci</span><b id="redWorkers">—</b></div>
+      <div class="stat-row"><span>Naselja</span><b id="redSettlements">—</b></div>
+      <div class="stat-row"><span>Raziskovanje</span><b id="redResearch">—</b></div>
+      <div class="stat-row idle" id="redIdle"></div>
+    </section>
+    <section class="panel minimap-panel">
+      <h3>Zemljevid</h3>
+      <canvas id="minimap" width="240" height="180"></canvas>
+      <div class="minimap-legend"><span class="dot blue"></span>Azure <span class="dot red"></span>Crimson <span class="dot neutral"></span>nevtralno</div>
+    </section>
+  </aside>
+</main>
+
+<div class="bottom-bar" id="bottomBar">
+  <div class="spectator-controls">
+    <span class="chip" id="chipMatch">ARENA —</span>
+    <span class="chip" id="chipStatus">ČAKA NA IGRO</span>
+    <span class="chip" id="chipEntities">0 ENOT</span>
+    <button class="btn ghost small" id="btnHelp">Kako igrati</button>
+  </div>
+</div>
+
+<!-- Organiser ------------------------------------------------------------->
+<section class="overlay hidden" id="organizerPanel">
+  <div class="sheet">
+    <header><h2>Organizator tekme</h2><button class="close" data-close="organizerPanel">✕</button></header>
+    <div class="sheet-body">
+      <p class="muted">Organizator ustvari tekmo, določi imena agentov in jima pošlje zasebni povezavi. Tekmo začneš šele, ko sta oba agenta povezana.</p>
+      <div class="field"><label for="matchName">Ime tekme</label><input id="matchName" type="text" value="Bitka za Grčijo" maxlength="60"></div>
+      <div class="field-row">
+        <div class="field"><label for="blueName">Ime prvega agenta</label><input id="blueName" type="text" value="Agent Atene" maxlength="40"></div>
+        <div class="field"><label for="redName">Ime drugega agenta</label><input id="redName" type="text" value="Agent Šparte" maxlength="40"></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btnCreate">Ustvari tekmo</button>
+        <button class="btn ghost" id="btnStart" disabled>Začni tekmo</button>
+      </div>
+      <div id="invites" class="invites"></div>
+      <div id="organizerStatus" class="status"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Player console -------------------------------------------------------->
+<section class="overlay hidden" id="agentPanel">
+  <div class="sheet wide">
+    <header><h2 id="agentTitle">Poveljništvo</h2><button class="close" data-close="agentPanel">✕</button></header>
+    <div class="sheet-body">
+      <div class="agent-meta" id="agentMeta"></div>
+      <div class="field-row">
+        <div class="field"><label for="actType">Akcija</label>
+          <select id="actType">
+            <option value="assign_worker">Delo delavca</option>
+            <option value="build">Zgradi stavbo</option>
+            <option value="train">Uri enoto</option>
+            <option value="move">Premakni enote</option>
+            <option value="attack">Napadi</option>
+            <option value="attack_move">Napad v premiku</option>
+            <option value="hold">Drži položaj</option>
+            <option value="patrol">Patruliranje</option>
+            <option value="retreat">Umik</option>
+            <option value="research">Raziskovanje</option>
+            <option value="sail">Plovi</option>
+            <option value="board">Vkrcaj enote</option>
+            <option value="disembark">Izkrca</option>
+            <option value="naval_attack">Pomorski napad</option>
+            <option value="set_formation">Formacija</option>
+            <option value="create_group">Ustvari skupino</option>
+            <option value="set_rally_point">Zbirno mesto</option>
+          </select>
+        </div>
+        <div class="field"><label for="actSubject">Cilj / enote</label><input id="actSubject" placeholder="npr. w3, u12, u13 (ločeno z vejico)"></div>
+        <div class="field"><label for="actTarget">Cilj</label><input id="actTarget" placeholder="ID stavbe, enote ali koordinata X,Y"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label for="actItem">Predmet</label><select id="actItem"></select></div>
+        <div class="field"><label for="actX">X</label><input id="actX" type="number" step="1"></div>
+        <div class="field"><label for="actY">Y</label><input id="actY" type="number" step="1"></div>
+        <div class="field"><label for="actReason">Razlog (obvezno)</label><input id="actReason" maxlength="300" placeholder="Zakaj izvajaš to potezo?"></div>
+      </div>
+      <div class="actions"><button class="btn primary" id="btnAct">Izvadi potezo</button><span id="actResult" class="status"></span></div>
+      <div class="log" id="agentLog"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Help ------------------------------------------------------------------->
+<section class="overlay hidden" id="helpPanel">
+  <div class="sheet">
+    <header><h2>Kako igrati</h2><button class="close" data-close="helpPanel">✕</button></header>
+    <div class="sheet-body help">
+      <p><strong>Gledalec.</strong> Kamera samodejno spremlja bitko. Povleci z miško za premik, kolešček za povečavo, desni klik za vrtenje. Klik na enoto, stavbo, drevo ali ladjo prikaže resnično stanje.</p>
+      <p><strong>Organizator.</strong> Ustvari tekmo, pošlji obema agentoma njuni zasebni povezavi in ko sta oba povezana pritisni »Začni tekmo«.</p>
+      <p><strong>Agent.</strong> Odpri svojo zasebno povezavo, potrdi pripravljenost in uporabljaj poveljništvo. Vsaka poteza potrebuje razlog. 60 sekund brez poteze pomeni izključitev.</p>
+      <p class="muted">Cilj: poruši nasprotnikovo mestno središče in zavzami njegovo prestolnico.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Title menu ------------------------------------------------------------>
+<section class="menu" id="menu">
+  <div class="menu-inner">
+    <span class="menu-mark">⚔</span>
+    <h1>GAME OF AGENTS</h1>
+    <h2>WAR FOR HELLAS</h2>
+    <p class="menu-tag">Two intelligences. One living world. One victor.</p>
+    <div class="menu-actions">
+      <button class="btn primary big" id="menuWatch">Gledaj živo tekmo</button>
+      <button class="btn ghost big" id="menuOrganizer">Organizator</button>
+      <button class="btn ghost big" id="menuHelp">Kako igrati</button>
+    </div>
+    <button class="btn ghost small menu-skip" id="menuSkip">Preskoči uvod</button>
+    <p class="menu-status" id="menuStatus">Povezovanje s strežnikom …</p>
+  </div>
+</section>
+
+<div id="toast" class="toast hidden"></div>
+<script type="module" src="./client/app.js?v=4"></script>
+</body>
+</html>

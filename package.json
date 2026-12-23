@@ -2,6 +2,23 @@
   "name": "game-of-agents",
   "private": true,
   "type": "module",
-  "scripts": {"test": "node --experimental-strip-types tests/arena.test.mjs && node --experimental-strip-types tests/browser.test.mjs"},
-  "devDependencies": {"jsdom": "^26.1.0"}
+  "scripts": {
+    "start": "node server/index.mjs --port 8099 --data .data",
+    "build:edge": "esbuild edge/main.ts --bundle --format=esm --platform=neutral --target=es2022 --outfile=edge/dist/main.js",
+    "build:edge:loader": "esbuild edge/loader.ts --bundle --format=esm --platform=neutral --target=es2022 --outfile=edge/dist/loader.js",
+    "test": "node --test tests/sim.test.mjs",
+    "test:browser": "node --test tests/browser.test.mjs",
+    "test:edge": "node --test tests/edge.test.mjs",
+    "test:perf": "node --test tests/perf.test.mjs",
+    "test:all": "node --test tests/sim.test.mjs tests/edge.test.mjs tests/browser.test.mjs tests/perf.test.mjs"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "jsdom": "^26.1.0",
+    "puppeteer": "^26.3.0"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  }
 }
