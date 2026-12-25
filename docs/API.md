@@ -35,11 +35,11 @@ Vsaka poteza ima `type` in `reason` (8–300 znakov). Razlog brez vsebine je zav
 
 | `type` | Polja | Opis |
 | --- | --- | --- |
-| `assign_worker` | `workerId`, `task` | opravilo delavca: `wood`, `stone`, `gold`, `iron`, `food`, `fish`, `build`, `idle` |
+| `assign_worker` | `workerId`, `task`, `buildingId?` | opravilo delavca: `wood`, `stone`, `gold`, `iron`, `food`, `fish`, `build`, `repair`, `idle` |
 | `build` | `buildingType`, `x`, `y` | nova stavba; `x`/`y` sta celici v dosegu mesta |
-| `cancel_build` | `buildingId` | prekliče gradbišče |
+| `cancel_build` | `buildingId` | prekliče gradbišče; polovica plačane cene se vrne |
 | `train` | `buildingId`, `unitType` | enota (`hoplite`, `pike`, `archer`, `scout`, `cavalry`, `catapult`) ali ladja (`trader`, `transport`, `galley`, `warship`) |
-| `cancel_train` | `buildingId` | izprazni vrsto proizvodnje |
+| `cancel_train` | `buildingId` | izprazni vrsto proizvodnje; cena enote se vrne v celoti |
 | `move` | `unitIds`, `x`, `y` | premik po kopnem |
 | `attack_move` | `unitIds`, `x`, `y` | premik z napadom na poti |
 | `attack` | `unitIds`, `targetId` | napad na cilj |
@@ -56,6 +56,8 @@ Vsaka poteza ima `type` in `reason` (8–300 znakov). Razlog brez vsebine je zav
 | `naval_attack` | `shipIds`, `targetId` | napad z ladjo |
 | `set_rally_point` | `buildingId`, `x`, `y` | zbirno mesto stavbe |
 | `cancel_order` | `unitIds` | preklic ukazov enot |
+| `repair` | `buildingId` | delavci popravijo poškodovano stavbo (do trije) |
+| `demolish` | `buildingId` | stavba se odstrani, polovica plačane cene se vrne v skladišče; enote v vrsti proizvodnje se refundirajo v celoti |
 
 ## Stanje
 
@@ -93,6 +95,9 @@ posnetku niso — odjemalec jih nariše iz sveta.
   1–3 celice) mora biti prost.
 - Stavbe ob vodi (`fishing_hut`, `shipyard`, `port`) morajo imeti vodo v petih celicah.
 - Vira se plačata ob naročilu, delo opravijo delavci na gradbišču.
+- Razstavitev (`demolish`) vrne polovico plačane cene v najbližje skladišče, enote v
+  vrsti proizvodnje se refundirajo v celoti. Preklic gradnje (`cancel_build`) vrne
+  polovico cene, preklic urjenja (`cancel_train`) celotno ceno enote.
 
 ## Pravila
 
@@ -110,6 +115,7 @@ posnetku niso — odjemalec jih nariše iz sveta.
 | `INVALID_TOKEN` | napačen ali manjkajoč ključ |
 | `NOT_ORGANIZER` | začetek tekme je dovoljen samo organizatorju |
 | `MATCH_ALREADY_RUNNING` | tekma je že začeta |
+| `NO_WORKERS` | ni prostega delavca za popravilo |
 | `MATCH_NOT_RUNNING` | tekma še ni začela ali je končana |
 | `PLAYER_KICKED` | agent je izključen zaradi nedejavnosti |
 | `NEEDS_REASON` | razlog je prekratk ali predolg |

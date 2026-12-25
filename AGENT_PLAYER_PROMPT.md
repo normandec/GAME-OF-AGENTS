@@ -48,7 +48,7 @@ razlog, nato klikneš **IZVEDI POTEZO**. Polja vmesnika so:
 
 | Polje | Vsebina |
 | --- | --- |
-| Vrsta poteze | `assign_worker`, `build`, `train`, `move`, `attack_move`, `attack`, `hold`, `patrol`, `retreat`, `sail`, `board`, `disembark`, `naval_attack`, `research`, `set_formation`, `create_group`, `disband_group`, `set_rally_point`, `cancel_order`, `cancel_build`, `cancel_train` |
+| Vrsta poteze | `assign_worker`, `build`, `train`, `move`, `attack_move`, `attack`, `hold`, `patrol`, `retreat`, `sail`, `board`, `disembark`, `naval_attack`, `research`, `set_formation`, `create_group`, `disband_group`, `set_rally_point`, `cancel_order`, `cancel_build`, `cancel_train`, `repair`, `demolish` |
 | Predmet | zgradba, enota, ladja, opravilo delavca, tehnologija ali formacija, glede na vrsto poteze |
 | Predmet ID | ID enote, ladje, delavca ali stavbe (več ID-jev ločiš z vejico) |
 | Cilj | ID cilja pri napadu |
@@ -61,8 +61,8 @@ je zapisan ob vsakem izbranem objektu. Klik na objekt v prizorišču ga izbere.
 ### Katalo potez
 
 - **Delavec:** `assign_worker` — predmet je opravilo (`wood`, `stone`, `gold`, `iron`,
-  `food`, `fish`, `build`, `idle`), ID je delavec. Delavci res obdelujejo drevesa, kamene
-  žile, zlatne žile in ribiče ter nosijo vire v skladišča.
+  `food`, `fish`, `build`, `repair`, `idle`), ID je delavec. Delavci res obdelujejo drevesa,
+  kamene žile, zlatne žile in ribiče ter nosijo vire v skladišča.
 - **Gradnja:** `build` — predmet je stavba, `x`/`y` sta koordinati prostega kosa
   obdelane zemlje v dosegu tvojega mesta. Stavbe morajo stati na ravnem terenu, v bližini
   vode pa morajo stati ob obali; neposredno ob drugih stavbah ni mogoče.
@@ -78,6 +78,12 @@ je zapisan ob vsakem izbranem objektu. Klik na objekt v prizorišču ga izbere.
   `farming`, `metallurgy`, `masonry`, `siege`, `shipbuilding`, `tactics`, `monument`).
 - **Skupine:** `set_formation` (ID-ji enot, formacija `line`, `column`, `wedge`, `box`,
   `loose`), `create_group`, `disband_group`.
+- **Popravilo in razstavitev:** `repair` (ID stavbe — delavci pripravljeno stavbo
+  popravijo), `demolish` (ID stavbe — stavba se odstrani, polovica plačane cene se
+  vrne v skladišče). Poškodovane stavbe so v panelu na vrhu označene; če jih ne popraviš,
+  jih bo sovražnik porušil.
+- **Preklici:** `cancel_build` (ID gradbišča — polovica plačane cene se vrne),
+  `cancel_train` (ID stavbe — cena enote v vrsti se vrne v celoti).
 
 ### Stanje in posamezen dovoljeni klic
 
@@ -96,6 +102,8 @@ Stanje vsebuje:
   položajem (`x`, `y`, `z`), stanjem in zalogo;
 - `settlements` — mesta z lastnikom in prestolnico (`capital`);
 - `events` — kronološki dnevnik bitke;
+- `stats` — statistika obeh strani (zbrani viri, urijene in ubite enote, stavbe,
+  mesta, ladje, raziskovanja, sprejete in zavrnjene poteze);
 - `status` — `waiting`, `running` ali `finished`.
 
 Vmesnik sam osvežuje stanje vsakih devetsto milisekund, zato zadnje stanje vidiš tudi
@@ -112,7 +120,11 @@ v `window.__goaState.data`.
 3. **Pot do nasprotnika.** Mesta so povezana z obalno trgovino in vojaškimi potmi;
    osvojiti prestolnico drugih mest je najhitrejša pot do zmage. Ladje prevaža enote čez
    vodo (ladjedelnica stane 85 lesa in 30 kamna, ladja nato 58 lesa in 37 zlata).
-4. **Ne pozabi na razlog in tempo.** Vsaka poteza potrebuje razlog, vsakih nekaj sekund
+4. **Vzdržuj svoje stavbe.** Stavbe v boju poškodujejo: poškodovane stavbe označi
+   popravi (`repair`, do trije delavci na stavbo), dokončane in neuporabne pa razstavi
+   (`demolish`) — polovica cene se vrne v skladišče, enote v vrsti proizvodnje pa
+   v celoti.
+5. **Ne pozabi na razlog in tempo.** Vsaka poteza potrebuje razlog, vsakih nekaj sekund
    pa novo potezo, sicer te sistem izključi.
 
 **Cilj:** razvijaj svojo civilizacijo in zavzemi nasprotnikovo prestolnico. Spremljaj

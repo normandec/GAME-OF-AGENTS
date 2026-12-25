@@ -48,6 +48,10 @@
       <h3>Dnevnik bitke</h3>
       <div class="event-list" id="eventList"><p class="empty">Dogodki tekme se bodo prikazali tukaj.</p></div>
     </section>
+    <section class="panel hidden" id="summaryPanel">
+      <h3>Povzetek tekme</h3>
+      <div id="summaryList"></div>
+    </section>
   </aside>
 
   <section class="viewport" id="viewport">
@@ -142,7 +146,13 @@
             <option value="naval_attack">Pomorski napad</option>
             <option value="set_formation">Formacija</option>
             <option value="create_group">Ustvari skupino</option>
+            <option value="disband_group">Razpusti skupino</option>
             <option value="set_rally_point">Zbirno mesto</option>
+            <option value="cancel_order">Prekliči ukaz</option>
+            <option value="cancel_build">Prekliči gradnjo</option>
+            <option value="cancel_train">Prekliči urjenje</option>
+            <option value="repair">Popravi stavbo</option>
+            <option value="demolish">Razstavi stavbo</option>
           </select>
         </div>
         <div class="field"><label for="actSubject">Cilj / enote</label><input id="actSubject" placeholder="npr. w3, u12, u13 (ločeno z vejico)"></div>

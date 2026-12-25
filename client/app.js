@@ -351,11 +351,15 @@ function renderHud(data) {
     banner.classList.add('hidden');
   }
 
+  showSummary(data);
+
   if (state.role === 'player') {
     const me = state.side === 'blue' ? blue : red;
     $('agentMeta').innerHTML = `Povezan kot <b>${me.name}</b> (${state.side === 'blue' ? 'Azure League' : 'Crimson Dominion'}). `
       + `Preostali čas do izključitve: <b>${Math.max(0, Math.round((me.idleRemainingMs || 0) / 1000))} s</b>. `
-      + `Delavci: ${workerIds().join(', ') || '—'}. Enote: ${unitIds().join(', ') || '—'}. Stavbe: ${buildingIds().join(', ') || '—'}.`;
+      + `Delavci: ${workerIds().join(', ') || '—'}. Enote: ${unitIds().join(', ') || '—'}. Stavbe: ${buildingIds().join(', ') || '—'}. `
+      + `Poškodovane: ${damagedBuildingIds().join(', ') || '—'}. Gradbišča: ${constructionSiteIds().join(', ') || '—'}. `
+      + `Proizvodnja: ${productionLines().join('; ') || '—'}.`;
   }
   if (state.role === 'organizer') {
     $('btnStart').disabled = !(data.status === 'waiting' && blue.connected && red.connected);
@@ -364,6 +368,58 @@ function renderHud(data) {
       : `Tekma je v teku (${statusText(data)}).`;
     $('btnStart').textContent = data.status === 'waiting' ? '▶ Začni tekmo' : 'Bitka je v teku';
   }
+}
+
+/**
+ * The summary of a finished match: what each side gathered, trained and
+ * lost. It appears when the battle is over.
+ */
+function showSummary(data) {
+  const panel = $('summaryPanel');
+  const list = $('summaryList');
+  if (!panel || !list) return;
+  if (data.status !== 'finished' || !data.stats) {
+    panel.classList.add('hidden');
+    return;
+  }
+  const rows = [];
+  for (const side of ['blue', 'red']) {
+    const stats = data.stats[side] || {};
+    const name = data.players?.[side]?.name || (side === 'blue' ? 'Azure League' : 'Crimson Dominion');
+    const gathered = Object.values(stats.gathered || {}).reduce((sum, value) => sum + (value || 0), 0);
+    rows.push({ name, stats, gathered });
+  }
+  const labels = {
+    gathered: 'Zbrani viri',
+    trained: 'Urijene enote',
+    kills: 'Ubite enote',
+    losses: 'Izgubljene enote',
+    buildingsBuilt: 'Zgrajene stavbe',
+    buildingsLost: 'Izgubljene stavbe',
+    settlementsTaken: 'Zasedena mesta',
+    shipsBuilt: 'Zgrajene ladje',
+    shipsSunk: 'Potopljene ladje',
+    researchDone: 'Raziskovanja',
+    commandsAccepted: 'Sprejete poteze',
+    commandsRejected: 'Zavrnjene poteze',
+  };
+  list.replaceChildren(...rows.flatMap((row) => {
+    const title = document.createElement('h4');
+    title.textContent = row.name;
+    const entries = Object.entries(labels).map(([key, label]) => {
+      const value = key === 'gathered' ? Math.round(row.gathered) : (row.stats[key] ?? 0);
+      const line = document.createElement('div');
+      line.className = 'stat-row';
+      const name = document.createElement('span');
+      name.textContent = label;
+      const number = document.createElement('b');
+      number.textContent = String(value);
+      line.append(name, number);
+      return line;
+    });
+    return [title, ...entries];
+  }));
+  panel.classList.remove('hidden');
 }
 
 function idleText(player) {
@@ -621,6 +677,34 @@ async function startMatch() {
 
 // ------------------------------------------------------------ agent console
 
+// What the agent has to type for each action. A wrong field is the most
+// common reason for a rejected order.
+const ACTION_HINTS = {
+  assign_worker: 'ID delavca, npr. w3',
+  build: 'ne potrebuje ID (x in y sta v spodnji vrstici)',
+  train: 'ID stavbe, npr. b12',
+  repair: 'ID stavbe, npr. b12',
+  demolish: 'ID stavbe, npr. b12',
+  cancel_build: 'ID gradbišča, npr. b12',
+  cancel_train: 'ID stavbe, npr. b12',
+  move: 'ID enot, npr. u12, u13',
+  attack_move: 'ID enot, npr. u12, u13',
+  retreat: 'ID enot, npr. u12, u13',
+  attack: 'ID enot, npr. u12, u13',
+  hold: 'ID enot, npr. u12, u13',
+  patrol: 'ID enot, npr. u12, u13',
+  cancel_order: 'ID enot, npr. u12, u13',
+  set_formation: 'ID enot, npr. u12, u13',
+  create_group: 'ID enot, npr. u12, u13',
+  disband_group: 'ID skupine, npr. g1',
+  research: 'ne potrebuje ID',
+  sail: 'ID ladij, npr. s41',
+  board: 'ID ladje in enot, npr. s41, u12',
+  disembark: 'ID ladje, npr. s41',
+  naval_attack: 'ID ladij, npr. s41',
+  set_rally_point: 'ID stavbe, npr. b12',
+};
+
 function updateActionItems() {
   const type = $('actType').value;
   const select = $('actItem');
@@ -644,6 +728,10 @@ function updateActionItems() {
     option.textContent = label;
     return option;
   }));
+  const subject = $('actSubject');
+  if (subject) subject.placeholder = ACTION_HINTS[type] || 'npr. w3, u12, u13 (ločeno z vejico)';
+  const target = $('actTarget');
+  if (target) target.placeholder = type === 'disband_group' ? 'ID skupine, npr. g1' : 'ID stavbe, enote ali koordinata X,Y';
 }
 
 function workerIds() {
@@ -658,6 +746,41 @@ function buildingIds() {
   if (!state.data) return [];
   return state.data.entities.filter((e) => e.kind === 'building' && e.owner === state.side).map((e) => e.id);
 }
+/** Buildings that took damage and can still be mended. */
+function damagedBuildingIds() {
+  if (!state.data) return [];
+  return state.data.entities
+    .filter((e) => e.kind === 'building' && e.owner === state.side && e.finished
+      && e.maxHp !== undefined && e.hp < e.maxHp)
+    .map((e) => e.id);
+}
+/** Construction sites that are not finished yet. */
+function constructionSiteIds() {
+  if (!state.data) return [];
+  return state.data.entities
+    .filter((e) => e.kind === 'building' && e.owner === state.side && !e.finished)
+    .map((e) => e.id);
+}
+
+/**
+ * What is being produced right now: "b12 vojašnica → hoplite 62 %".
+ * The agent sees from this when the unit leaves the building.
+ */
+function productionLines() {
+  if (!state.data) return [];
+  const lines = [];
+  for (const e of state.data.entities) {
+    if (e.kind !== 'building' || e.owner !== state.side) continue;
+    if (!e.queue || !e.queue.length) continue;
+    const label = BUILDINGS[e.type]?.local || e.type;
+    for (const job of e.queue) {
+      const name = UNIT_TYPES[job.type]?.local || SHIP_TYPES[job.type]?.local || job.type;
+      const percent = Math.min(100, Math.round((job.progress || 0) * 100));
+      lines.push(`${e.id} ${label} → ${name} ${percent} %`);
+    }
+  }
+  return lines;
+}
 
 function submitAction() {
   const result = $('actResult');
@@ -671,7 +794,13 @@ function submitAction() {
   const action = { type, reason };
 
   const ids = subject ? subject.split(/[,\s]+/).filter(Boolean) : [];
-  if (type === 'assign_worker') { action.workerId = ids[0]; action.task = item; }
+  if (type === 'assign_worker') {
+    action.workerId = ids[0];
+    action.task = item;
+    // The repair task may name the building; without it the server takes the
+    // closest damaged one.
+    if (item === 'repair' && target) action.buildingId = target;
+  }
   else if (type === 'build') { action.buildingType = item; action.x = x; action.y = y; }
   else if (type === 'train') { action.buildingId = ids[0]; action.unitType = item; }
   else if (type === 'move' || type === 'attack_move' || type === 'retreat') { action.unitIds = ids; action.x = x; action.y = y; }
@@ -685,7 +814,11 @@ function submitAction() {
   else if (type === 'naval_attack') { action.shipIds = ids; action.targetId = target; }
   else if (type === 'set_formation') { action.unitIds = ids; action.formation = item; }
   else if (type === 'create_group') action.unitIds = ids;
+  else if (type === 'disband_group') action.groupId = target;
   else if (type === 'set_rally_point') { action.buildingId = ids[0]; action.x = x; action.y = y; }
+  else if (type === 'cancel_build' || type === 'cancel_train' || type === 'repair' || type === 'demolish') {
+    action.buildingId = ids[0];
+  }
 
   if (!reason) {
     result.className = 'status err';

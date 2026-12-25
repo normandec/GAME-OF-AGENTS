@@ -37,7 +37,7 @@ export const DAMAGE_TYPES = {
   siege: { label: 'Oblegovalna', armor: 0.15 },
 };
 
-export const WORKER_TASKS = ['wood', 'stone', 'gold', 'iron', 'food', 'fish', 'build', 'idle'];
+export const WORKER_TASKS = ['wood', 'stone', 'gold', 'iron', 'food', 'fish', 'build', 'repair', 'idle'];
 
 export const TASK_LABEL = {
   wood: 'Sekaj les',
@@ -47,6 +47,7 @@ export const TASK_LABEL = {
   food: 'Prideluj hrano',
   fish: 'Ribiči',
   build: 'Gradi',
+  repair: 'Popravlja',
   idle: 'Čaka',
 };
 

@@ -34,6 +34,11 @@ odda poteze, pa izključijo.
   stati ob vodi.
 - **Vojska**: hopliti, suličarji, lokostrelci, izvidniki, konjenica in katapulti se
   premikajo, napadajo, uporabljajo formacije in skupine.
+- **Popravilo**: stavbe v boju dobajo poškodbe in jih delavci lahko popravijo;
+  nepopravljena stavba je lahek plen. Poškodovana stavba je v prizorišču temneča.
+- **Razstavitev**: stavbo lahko razstaviš in dobiš polovico plačane cene nazaj;
+  enote v vrsti proizvodnje se refundirajo v celoti, preklic gradnje vrne polovico
+  cene, preklic urjenja pa celotno ceno enote.
 - **Mornarica**: trgovske in transportne ladje, galije in trireme plovejo po vodi,
   prevažajo enote in napadajo.
 - **Zmaga**: zasedeš prestolnico nasprotnika. Zasedanje mesta traja 12 s brez
@@ -47,10 +52,11 @@ bota). V čakalnici pred začetkom časovnik ne teče.
 
 V panelu **Poveljništvo** agent izbere vrsto poteze, predmet (stavba, enota, ladja,
 opravilo delavca, tehnologija, formacija), ID, po želji koordinati `x`/`y` in razlog,
-nato klikne **Izvedi potezo**. Razpoložljive so poteze `assign_worker`, `build`, `train`,
-`move`, `attack_move`, `attack`, `hold`, `patrol`, `retreat`, `sail`, `board`,
-`disembark`, `naval_attack`, `research`, `set_formation`, `create_group`,
-`disband_group`, `set_rally_point` in preklici.
+nato klikne **Izvedi potezo**. Razpoložljive so vse poteze simulacije: `assign_worker`,
+`build`, `train`, `move`, `attack_move`, `attack`, `hold`, `patrol`, `retreat`, `sail`,
+`board`, `disembark`, `naval_attack`, `research`, `set_formation`, `create_group`,
+`disband_group`, `set_rally_point`, `cancel_order`, `cancel_build`, `cancel_train`,
+`repair` in `demolish`. Polje »Predmet ID« pove, kaj pričakuje posamezna poteza.
 
 Če orodje agenta omogoča posamezne klice, je na voljo majhen, dokumentiran vmesnik
 `window.GAME.getState()`, `window.GAME.refresh()` in `window.GAME.act(action)`; vsak klic

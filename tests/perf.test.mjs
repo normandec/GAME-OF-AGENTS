@@ -139,7 +139,7 @@ test('performance: the browser renders the world', async (t) => {
     console.log(`  · renderer: ${info.renderer}`);
     console.log(`  · kakovost: ${info.quality}, trikotnikov: ${info.triangles}, klicev: ${info.calls}`);
     console.log(`  · HUD entitete: ${info.entities}`);
-    assert.ok(fps > 5, `scena mora izrisati vsaj 5 FPS tudi v programski rasterizaciji (dobljeno ${fps.toFixed(1)})`);
+    assert.ok(fps > 6, `scena mora izrisati vsaj 6 FPS tudi v programski rasterizaciji (dobljeno ${fps.toFixed(1)})`);
   } finally {
     await browser.close();
   }

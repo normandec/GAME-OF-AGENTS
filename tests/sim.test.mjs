@@ -508,6 +508,109 @@ test('TEST 017c — ukaz brez razloga je zavrnjen', () => {
   assert.equal(rejection.code, 'NEEDS_REASON');
 });
 
+// ---------------------------------------------------------------- TEST 021
+
+test('TEST 021 — popravilo: delavec popravi poškodovano stavbo', () => {
+  const match = newMatch();
+  const depot = match.depotsOf('blue').find((d) => d.type === 'warehouse');
+  assert.ok(depot, 'modri mora imeti skladišče');
+  depot.hp = Math.max(1, Math.round(depot.maxHp * 0.4));
+  const hurt = depot.hp;
+
+  // A worker sent to repair walks there and mends the building.
+  const worker = match.workersOf('blue')[0];
+  match.applyCommand('blue', {
+    type: 'assign_worker', workerId: worker.id, task: 'repair',
+    buildingId: depot.id, reason: REASON,
+  });
+  assert.equal(worker.task, 'repair');
+  run(match, 30);
+  assert.ok(depot.hp > hurt, `popravljena stavba mora imeti več zdravja (${hurt} -> ${depot.hp})`);
+
+  // A building that is not damaged cannot be repaired.
+  const full = match.buildingsOf('blue').find((b) => b.finished && b.hp >= b.maxHp);
+  const refused = expectError(() => match.applyCommand('blue', {
+    type: 'repair', buildingId: full.id, reason: REASON,
+  }));
+  assert.equal(refused.code, 'INVALID_TARGET');
+
+  // The enemy may not repair our buildings.
+  const foreign = expectError(() => match.applyCommand('red', {
+    type: 'repair', buildingId: depot.id, reason: REASON,
+  }));
+  assert.equal(foreign.code, 'NOT_OWNER');
+});
+
+// ---------------------------------------------------------------- TEST 022
+
+test('TEST 022 — razstavitev: stavba odstranjena, polovica cene nazaj', () => {
+  const match = newMatch();
+  giveResources(match, 'blue', 500);
+  const site = findBuildSite(match, 'athens', 'house');
+  match.applyCommand('blue', {
+    type: 'build', buildingType: 'house', x: site.x, y: site.y, reason: REASON,
+  });
+  const building = [...match.entities.values()].find((b) => b.kind === 'building' && b.type === 'house' && !b.finished);
+  assert.ok(building, 'začasna stavba mora obstajati');
+  // Finish the construction by hand: the test does not need the workers.
+  building.progress = 1;
+  match.completeBuilding(building);
+  // The refund goes to the nearest depot, so the whole stock is counted.
+  const totalWood = () => match.depotsOf('blue').reduce((sum, d) => sum + (d.stock.wood || 0), 0);
+  const before = totalWood();
+  const cost = building.required.wood || 0;
+
+  const result = match.applyCommand('blue', {
+    type: 'demolish', buildingId: building.id, reason: REASON,
+  });
+  assert.equal(result.refund.wood, Math.floor(cost * 0.5), 'polovica cene se mora vrniti');
+  assert.equal(match.entities.has(building.id), false, 'stavba mora biti odstranjena');
+  assert.equal(totalWood(), before + Math.floor(cost * 0.5), 'vračilo mora priti v skladišče');
+
+  // The capital may not be demolished.
+  const capital = match.buildingsOf('blue').find((b) => b.capital);
+  const refused = expectError(() => match.applyCommand('blue', {
+    type: 'demolish', buildingId: capital.id, reason: REASON,
+  }));
+  assert.equal(refused.code, 'INVALID_TARGET');
+});
+
+test('TEST 022b — preklic gradnje in preklic urjenja vrneta del cene', () => {
+  const match = newMatch();
+  giveResources(match, 'blue', 500);
+  const total = (key) => match.depotsOf('blue').reduce((sum, d) => sum + (d.stock[key] || 0), 0);
+
+  // A cancelled construction site gives half of the price back.
+  const site = findBuildSite(match, 'athens', 'house');
+  match.applyCommand('blue', {
+    type: 'build', buildingType: 'house', x: site.x, y: site.y, reason: REASON,
+  });
+  const building = [...match.entities.values()].find((b) => b.kind === 'building' && b.type === 'house' && !b.finished);
+  const woodBefore = total('wood');
+  const cancelled = match.applyCommand('blue', {
+    type: 'cancel_build', buildingId: building.id, reason: REASON,
+  });
+  assert.equal(cancelled.refund.wood, Math.floor(building.required.wood * 0.5), 'polovica cene se vrne');
+  assert.equal(total('wood'), woodBefore + Math.floor(building.required.wood * 0.5));
+  assert.equal(match.entities.has(building.id), false, 'gradbišče mora biti odstranjeno');
+
+  // A cancelled unit in the queue gives the full training price back.
+  const barracks = match.buildingsOf('blue').find((b) => b.type === 'barracks' && b.finished);
+  assert.ok(barracks, 'vojašnica mora obstajati');
+  match.applyCommand('blue', {
+    type: 'train', buildingId: barracks.id, unitType: 'hoplite', reason: REASON,
+  });
+  const goldBefore = total('gold');
+  const foodBefore = total('food');
+  const job = barracks.queue[barracks.queue.length - 1];
+  const cancelledTrain = match.applyCommand('blue', {
+    type: 'cancel_train', buildingId: barracks.id, reason: REASON,
+  });
+  assert.equal(cancelledTrain.refund.gold, Math.floor(job.cost.gold), 'cena enote se vrne v celoti');
+  assert.equal(total('gold'), goldBefore + Math.floor(job.cost.gold));
+  assert.equal(total('food'), foodBefore + Math.floor(job.cost.food));
+});
+
 // ---------------------------------------------------------------- TEST 018
 
 test('TEST 018 — ponovna povezava ne ustvari drugega igralca', () => {
@@ -529,6 +632,49 @@ test('TEST 018b — stanje preživi serializacijo (ponovno nalaganje strežnika)
   assert.equal(restored.entities.size, match.entities.size);
   assert.equal(restored.stockOf('blue').wood, match.stockOf('blue').wood);
   assert.equal(restored.players.blue.connected, true);
+});
+
+test('TEST 018c — popravilo, plačana stavba in vrsta proizvodnje preživijo shranjevanje', () => {
+  const match = newMatch();
+  giveResources(match, 'blue', 600);
+  // A paid building that is still under construction.
+  const site = findBuildSite(match, 'athens', 'house');
+  match.applyCommand('blue', {
+    type: 'build', buildingType: 'house', x: site.x, y: site.y, reason: REASON,
+  });
+  const building = [...match.entities.values()].find((b) => b.kind === 'building' && b.type === 'house' && !b.finished);
+  assert.ok(building, 'gradbišče mora obstajati');
+  // A worker that is on its way to repair a damaged building.
+  const depot = match.depotsOf('blue')[0];
+  depot.hp = Math.max(1, Math.floor(depot.maxHp * 0.5));
+  const worker = match.workersOf('blue')[0];
+  match.applyCommand('blue', {
+    type: 'assign_worker', workerId: worker.id, task: 'repair', buildingId: depot.id, reason: REASON,
+  });
+  // A unit in the production queue with its price.
+  const barracks = match.buildingsOf('blue').find((b) => b.type === 'barracks' && b.finished);
+  if (barracks) {
+    match.applyCommand('blue', {
+      type: 'train', buildingId: barracks.id, unitType: 'hoplite', reason: REASON,
+    });
+  }
+
+  const restored = deserializeMatch(serializeMatch(match));
+  const restoredWorker = restored.entities.get(worker.id);
+  assert.equal(restoredWorker.task, 'repair', 'naloga popravila mora preživeti shranjevanje');
+  assert.equal(restoredWorker.targetBuildingId, depot.id, 'cilj popravila mora ostati');
+  const restoredBuilding = restored.entities.get(building.id);
+  assert.equal(restoredBuilding.paid, true, 'plačana stavba mora ostati plačana');
+  assert.ok(restored.pendingBuilds.has(building.id), 'gradbišče mora ostati v stavku gradnje');
+  if (barracks) {
+    const restoredBarracks = restored.entities.get(barracks.id);
+    assert.ok(restoredBarracks.queue.length > 0, 'vrsta proizvodnje mora ostati polna');
+    assert.ok(restoredBarracks.queue[0].cost, 'cena v vrsti mora ostati shranjena');
+  }
+  // The saved copy is independent: the running match does not share its data.
+  const saved = serializeMatch(match);
+  depot.stock.wood += 10;
+  assert.notEqual(saved.entities.find((e) => e.id === depot.id).stock.wood, depot.stock.wood);
 });
 
 // ---------------------------------------------------------------- TEST 019

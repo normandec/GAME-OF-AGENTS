@@ -356,6 +356,18 @@ test('browser: organiser, two agents, real commands, naval sortie and responsive
     const blue = agentPages.blue;
     const red = agentPages.red;
 
+    // Every command of the simulation has to be reachable from the console.
+    const menu = await blue.evaluate(() => [...document.querySelectorAll('#actType option')].map((o) => o.value));
+    for (const command of [
+      'assign_worker', 'build', 'train', 'move', 'attack', 'attack_move', 'hold', 'patrol',
+      'retreat', 'research', 'sail', 'board', 'disembark', 'naval_attack', 'set_formation',
+      'create_group', 'disband_group', 'set_rally_point', 'cancel_order', 'cancel_build',
+      'cancel_train', 'repair', 'demolish',
+    ]) {
+      assert.ok(menu.includes(command), `poveljništvo mora ponujati potezo ${command}`);
+    }
+    mark(`console offers ${menu.length} commands`);
+
     // The organiser may only start once both agents are connected.
     await organiser.waitForFunction(() => {
       const button = document.querySelector('#btnStart');
@@ -363,11 +375,15 @@ test('browser: organiser, two agents, real commands, naval sortie and responsive
     }, { timeout: 180000 });
     mark('agents connected');
     await organiser.click('#btnStart');
+    // The chip shows "BITKA POTEKA" once the world is running.
     await organiser.waitForFunction(() => {
       const chip = document.querySelector('#chipStatus');
-      return chip && /TEKMA|TEČE|IN PROGRESS/i.test(chip.textContent || '');
-    }, { timeout: 60000 }).catch(() => {});
-    await sleep(3000);
+      return chip && /POTEKA|KONČANA|IN PROGRESS/i.test(chip.textContent || '');
+    }, { timeout: 30000 });
+    // The clock of the agents starts with the match: they have to act.
+    await keepAlive(blue);
+    await keepAlive(red);
+    await sleep(500);
     mark('match started');
 
     // The economy of a young settlement is too slow for an army: the agent

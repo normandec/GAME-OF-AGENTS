@@ -17,6 +17,10 @@ const MAX_CATCHUP_STEPS = 1400;
 // hours. The world continues where it stopped and keeps its pace.
 const MAX_CATCHUP_MS = 2000;
 const CATCHUP_TOLERANCE = 1.2;
+// A worker restores this much health per second on a damaged building.
+const REPAIR_RATE = 6;
+// Demolition gives back this part of the price that was paid.
+const DEMOLISH_REFUND = 0.5;
 
 const nowMs = () => Date.now();
 
@@ -704,6 +708,7 @@ export class Match {
         case 'gathering': this.workerGathering(worker, dt); break;
         case 'delivering': this.workerDelivering(worker, dt); break;
         case 'building': this.workerBuilding(worker, dt); break;
+        case 'repairing': this.workerRepairing(worker, dt); break;
         case 'boarding': this.workerBoarding(worker, dt); break;
         default: worker.state = 'idle'; break;
       }
@@ -713,6 +718,18 @@ export class Match {
   }
 
   workerIdle(worker) {
+    if (worker.task === 'repair') {
+      // A worker sent to repair walks to the damaged building and mends it.
+      const site = worker.targetBuildingId ? this.entities.get(worker.targetBuildingId) : null;
+      if (site && site.owner === worker.owner && site.hp < site.maxHp) {
+        worker.state = 'repairing';
+        worker.path = null;
+        return;
+      }
+      worker.task = 'idle';
+      worker.targetBuildingId = null;
+      return;
+    }
     if (worker.task === 'build') {
       // Workers assigned to construction walk to their site and work there.
       const site = worker.targetBuildingId
@@ -783,6 +800,19 @@ export class Match {
       if (!site || site.owner !== worker.owner || site.finished) continue;
       const d = Math.hypot(site.x - worker.x, site.y - worker.y);
       if (d < bestDistance) { bestDistance = d; best = site; }
+    }
+    return best;
+  }
+
+  /** The closest damaged building of the same owner. */
+  findDamagedBuilding(worker) {
+    let best = null;
+    let bestDistance = Infinity;
+    for (const e of this.entities.values()) {
+      if (e.kind !== 'building' || e.owner !== worker.owner) continue;
+      if (e.hp >= e.maxHp) continue;
+      const d = Math.hypot(e.x - worker.x, e.y - worker.y);
+      if (d < bestDistance) { bestDistance = d; best = e; }
     }
     return best;
   }
@@ -896,6 +926,25 @@ export class Match {
     if (!arrived) return;
     worker.state = 'building';
     worker.stateTime = 0;
+  }
+
+  workerRepairing(worker, dt) {
+    const building = this.entities.get(worker.targetBuildingId);
+    if (!building || building.hp >= building.maxHp) {
+      worker.state = 'idle';
+      worker.task = 'idle';
+      worker.targetBuildingId = null;
+      return;
+    }
+    const arrived = this.advanceAlongPath(worker, dt, NAV_MODE.LAND, building.x, building.y, 1.6);
+    if (!arrived) return;
+    building.hp = Math.min(building.maxHp, building.hp + REPAIR_RATE * dt);
+    this.markDirty(building);
+    if (building.hp >= building.maxHp) {
+      worker.state = 'idle';
+      worker.task = 'idle';
+      worker.targetBuildingId = null;
+    }
   }
 
   workerBoarding(worker, dt) {
@@ -1651,6 +1700,8 @@ export class Match {
       naval_attack: this.cmdNavalAttack,
       set_rally_point: this.cmdSetRallyPoint,
       cancel_order: this.cmdCancelOrder,
+      repair: this.cmdRepair,
+      demolish: this.cmdDemolish,
     };
     return this._handlers;
   }
@@ -1680,6 +1731,14 @@ export class Match {
         : this.findConstructionSite(worker);
       if (!site) throw new CommandError('INVALID_TARGET', 'Ni gradbišča, ki bi ga lahko delavec popravil.');
       if (site.finished) throw new CommandError('INVALID_TARGET', 'Gradnja je že dokončana.');
+      worker.targetBuildingId = site.id;
+    }
+    if (command.task === 'repair') {
+      const site = command.buildingId
+        ? this.ownedEntity(side, command.buildingId, ['building'])
+        : this.findDamagedBuilding(worker);
+      if (!site) throw new CommandError('INVALID_TARGET', 'Ni poškodovane stavbe, ki bi jo lahko delavec popravil.');
+      if (site.hp >= site.maxHp) throw new CommandError('INVALID_TARGET', 'Stavba ni poškodovana.');
       worker.targetBuildingId = site.id;
     }
     this.pushEvent('worker_assigned', `${worker.id} dobi opravilo ${TASK_LABEL[command.task]}`, {
@@ -1736,6 +1795,7 @@ export class Match {
     // The materials are paid for when the order is placed; the workers supply the labour.
     site.required = { ...def.cost };
     site.delivered = { ...def.cost };
+    site.paid = true;
     this.assignBuilders(site, 3);
     this.pushEvent('construction_started', `Začetek gradnje: ${def.local}`, {
       side, x: site.x, y: site.y, entities: [site.id], importance: 3, reason,
@@ -1758,6 +1818,9 @@ export class Match {
   cmdCancelBuild(side, command, reason) {
     const site = this.ownedEntity(side, command.buildingId, ['building']);
     if (site.finished) throw new CommandError('INVALID_TARGET', 'Stavba je že dokončana.');
+    // The materials were paid for when the order was placed: half of them
+    // come back, the rest is the price of the wasted work.
+    const refund = this.refundPaidBuilding(side, site, { queue: false });
     this.entities.delete(site.id);
     this.markRemoved(site.id);
     this.pendingBuilds.delete(site.id);
@@ -1767,7 +1830,7 @@ export class Match {
     this.pushEvent('construction_cancelled', `Gradnja preklicana: ${BUILDINGS[site.type].local}`, {
       side, x: site.x, y: site.y, importance: 1, reason,
     });
-    return { buildingId: command.buildingId };
+    return { buildingId: command.buildingId, refund };
   }
 
   cmdTrain(side, command, reason) {
@@ -1792,7 +1855,7 @@ export class Match {
       }
     }
     const duration = unitDef.time || 20;
-    building.queue.push({ type: command.unitType, duration, progress: 0, ship: isShip });
+    building.queue.push({ type: command.unitType, duration, progress: 0, ship: isShip, cost: { ...cost } });
     this.pushEvent('training_started', `Učenje: ${unitDef.local}`, {
       side, x: building.x, y: building.y, entities: [building.id], importance: 1, reason,
     });
@@ -1802,8 +1865,14 @@ export class Match {
   cmdCancelTrain(side, command, reason) {
     const building = this.ownedEntity(side, command.buildingId, ['building']);
     if (!building.queue.length) throw new CommandError('INVALID_TARGET', 'Vrata proizvodnje so prazna.');
-    building.queue.pop();
-    return { buildingId: building.id };
+    const job = building.queue.pop();
+    // The unit was paid for but never finished: the price comes back.
+    const refund = {};
+    for (const [key, value] of Object.entries(job.cost || {})) {
+      refund[key] = Math.floor(value);
+    }
+    this.deposit(side, building.x, building.y, refund);
+    return { buildingId: building.id, refund };
   }
 
   collectUnits(side, ids) {
@@ -2021,6 +2090,105 @@ export class Match {
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new CommandError('INVALID_COMMAND', 'Navedi koordinato zbirnega mesta.');
     building.rally = { x, y };
     return { buildingId: building.id };
+  }
+
+  /**
+   * Sends free workers to a damaged building. The workers mend it as long
+   * as they are there: a building that was hurt in a fight can be saved.
+   */
+  cmdRepair(side, command, reason) {
+    const building = this.ownedEntity(side, command.buildingId, ['building']);
+    if (!building.finished) throw new CommandError('INVALID_TARGET', 'Gradbišče še ni dokončano.');
+    if (building.hp >= building.maxHp) throw new CommandError('INVALID_TARGET', 'Stavba ni poškodovana.');
+    const workers = this.workersOf(side)
+      .filter((w) => (w.task === 'idle' || w.task === 'repair') && (!w.targetBuildingId || w.targetBuildingId === building.id))
+      .sort((a, b) => Math.hypot(a.x - building.x, a.y - building.y) - Math.hypot(b.x - building.x, b.y - building.y));
+    let assigned = 0;
+    for (const worker of workers) {
+      if (assigned >= 3) break;
+      worker.task = 'repair';
+      worker.targetBuildingId = building.id;
+      worker.state = 'idle';
+      worker.path = null;
+      assigned++;
+    }
+    if (!assigned) throw new CommandError('NO_WORKERS', 'Ni prostih delavcev za popravilo.');
+    this.pushEvent('repair_started', `Popravilo: ${BUILDINGS[building.type].local}`, {
+      side, x: building.x, y: building.y, entities: [building.id], importance: 1, reason,
+    });
+    return { buildingId: building.id, workers: assigned };
+  }
+
+  /**
+   * The money that comes back when a paid building is removed: half of the
+   * price that was paid for it. The units that were still in the production
+   * queue were paid for as well and come back completely.
+   */
+  refundPaidBuilding(side, building, options = {}) {
+    const { queue = true } = options;
+    const refund = {};
+    if (building.paid) {
+      for (const [key, value] of Object.entries(building.required || {})) {
+        const amount = Math.floor((value || 0) * DEMOLISH_REFUND);
+        if (amount > 0) refund[key] = amount;
+      }
+    }
+    if (queue) {
+      for (const entry of building.queue || []) {
+        for (const [key, value] of Object.entries(entry.cost || {})) {
+          refund[key] = (refund[key] || 0) + Math.floor(value);
+        }
+      }
+    }
+    this.deposit(side, building.x, building.y, refund);
+    return refund;
+  }
+
+  /** Puts resources into the closest depot of a side. */
+  deposit(side, x, y, amounts) {
+    if (!Object.keys(amounts).length) return;
+    const depot = this.nearestDepot(side, x, y);
+    if (!depot) return;
+    for (const [key, amount] of Object.entries(amounts)) {
+      depot.stock[key] = (depot.stock[key] || 0) + amount;
+    }
+    this.markDirty(depot);
+  }
+
+  /**
+   * Removes a building and gives half of the paid price back. A building
+   * that was never finished is simply cancelled.
+   */
+  cmdDemolish(side, command, reason) {
+    const building = this.ownedEntity(side, command.buildingId, ['building']);
+    if (building.capital) throw new CommandError('INVALID_TARGET', 'Mestnega središča ni mogoče razstaviti.');
+    const refund = this.refundPaidBuilding(side, building);
+    this.entities.delete(building.id);
+    this.markRemoved(building.id);
+    this.pendingBuilds.delete(building.id);
+    this.markBuildingFootprint(building, false);
+    for (const worker of this.workersOf(side)) {
+      if (worker.targetBuildingId !== building.id) continue;
+      worker.state = 'idle';
+      worker.task = 'idle';
+      worker.targetBuildingId = null;
+      worker.path = null;
+    }
+    this.pushEvent('building_demolished', `Razstavljeno: ${BUILDINGS[building.type].local}`, {
+      side, x: building.x, y: building.y, entities: [building.id], importance: 2, reason,
+    });
+    return { buildingId: building.id, refund };
+  }
+
+  /** The depot of a side that is closest to a point. */
+  nearestDepot(side, x, y) {
+    let best = null;
+    let bestDistance = Infinity;
+    for (const depot of this.depotsOf(side)) {
+      const d = Math.hypot(depot.x - x, depot.y - y);
+      if (d < bestDistance) { bestDistance = d; best = depot; }
+    }
+    return best;
   }
 
   cmdCancelOrder(side, command, reason) {

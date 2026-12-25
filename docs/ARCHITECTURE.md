@@ -48,9 +48,13 @@ fiksnem vrstnem redu: gradnja, proizvodnja, delavci, enote, ladje, projektili,
 raziskovanje, zasedanje mest, vzdrževanje in pravilo nedejavnosti.
 
 - **Delavci** hodo do vira, ga obdelujejo, nosijo tovor in ga oddajo v skladišče. Opravila
-  so `wood`, `stone`, `gold`, `iron`, `food`, `fish`, `build`, `idle`.
+  so `wood`, `stone`, `gold`, `iron`, `food`, `fish`, `build`, `repair`, `idle`.
 - **Gradnja** se začne s plačilom virov; graditelji morajo stati na gradbišču, faze
   (`preparing`, `foundation`, `walls`, `roof`) pa so vidne v stanju.
+- **Popravilo in razstavitev**: delavci popravijo poškodovano stavbo (6 zdravja na
+  sekundo), stavbo pa lahko razstaviš — polovica plačane cene se vrne v skladišče,
+  enote v vrsti proizvodnje pa v celoti. Preklic gradnje vrne polovico cene, preklic
+  urjenja celotno ceno enote.
 - **Enote** se premikajo po A* poti, napadajo v dosegu, uporabljajo formacije in
   skupine, izvajajo napade z gibi, patrole, umik in mirovanje.
 - **Ladje** plovejo po vodi, prevažajo enote (`board`, `disembark`) in napadajo
@@ -80,6 +84,25 @@ velikost sence in mrežo terena. Samodejni upravnik spusti stopnjo, ko se okvir 
 50 ms (oziroma takoj ob okviru nad 200 ms). Ročna izbira vmesnika nastavi
 `qualityLocked` in zmaga samodejnemu upravniku.
 
+### Cene fragmentov
+
+Največ časa v okviru porabi obdelava fragmentov, zato se dragi deli izklopijo
+po kakovosti:
+
+- Zrnatost terena (proceduralno zrno v `onBeforeCompile`) se izračuna v enem
+  skupnem uniformu `uDetail` za normalni in poškodovani material. Na stopnji
+  `low` je izklopljena (`0`), na `medium` je oslabljena (`0.06`), na `high` in
+  `ultra` pa je polna (`0.11`).
+- Odblisek na vodi (valovna norma in specular) se na stopnji `low` preskoči
+  z uniformom `uCheap`.
+- Večkratno vzorčenje (`antialias`) je vklopljeno le na pravih grafičnih
+  kartah. `isSoftwareRenderer()` zazna SwiftShader, llvmpipe in softpipe ter
+  tam izklopi MSAA, saj ta v programski rasterizaciji poje kar tretjino
+  okvirja, slika pa ostane dovolj ostra.
+
+Meritev v programski rasterizaciji (`tests/perf.test.mjs`) je po teh
+spremembah znašala okoli 9,5 FPS namesto 5,4.
+
 ## Mreža in stanje
 
 Posnetek (`observe()`) vsebuje `players`, `entities`, `settlements`, `events` in `stats`.
@@ -87,15 +110,19 @@ Posnetek se pošilja brskalniku čez SSE (`/api/stream`) petkrat na sekundo in o
 zahtevi za stanje. Ključi se v posnetku nikoli ne pojavijo.
 
 Strežnik (`server/index.mjs`) ima trajno zanko (200 ms), ki posodobi vsako tekmo v
-pomnilniku, in jo vsake štiri sekunde zapiše na disk. Ura tekme sledi uri stene, a
-premik zaustavljenega strežnika je omejen: tekma se nadaljuje tam, kjer se je ustavila,
-in ne preskoči ure in dni. Edge Function (`edge/main.ts)
-uporablja isto simulacijo in Supabase kot shrano.
+pomnilniku, in jo vsake štiri sekunde zapiše na disk (le če se je stanje spremenilo).
+Ura tekme sledi uri stene, a premik zaustavljenega strežnika je omejen: tekma se
+nadaljuje tam, kjer se je ustavila, in ne preskoči ure in dni. Edge Function
+(`edge/main.ts`) uporablja isto simulacijo in Supabase kot shrano.
+
+Shranjevanje (`shared/serialize.js`) naredi globoko kopijo stanja, zato shranjena
+tekma ne deli objektov s tekmo, ki teče v pomnilniku. Ob nalaganju se obnovijo tudi
+mreža blokad, odprta gradbišča in vsi delavci, njihova opravila in poti.
 
 ## Testi
 
-- `tests/sim.test.mjs` — 27 determinističnih preizkusov pravil (gradnja, proizvodnja,
-  boj, mornarica, zasedanje, zmaga, serializacija).
+- `tests/sim.test.mjs` — 32 determinističnih preizkusov pravil (gradnja, proizvodnja,
+  boj, mornarica, zasedanje, zmaga, popravilo, razstavitev, serializacija).
 - `tests/browser.test.mjs` — dva brskalniška preizkusa: celoten potek organizator →
   dva agenta → poveljništvo → gradnja, urjenje, premik, plovba, pravice, odzivna
   postavitev.

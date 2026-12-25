@@ -181,7 +181,25 @@ const server = http.createServer(async (req, res) => {
 });
 
 // Persistent simulation loop - the world keeps running even without spectators.
+const MAX_CACHED_MATCHES = 40;
 let lastPersist = 0;
+// The signature of every match tells whether something changed since the
+// last write: a finished match does not have to be saved again and again.
+const signatures = new Map();
+
+/** Removes the oldest finished matches when the memory grows too much. */
+function pruneCache() {
+  if (service.cache.size <= MAX_CACHED_MATCHES) return;
+  const old = [...service.cache.values()]
+    .filter((match) => match.status === 'finished' || match.status === 'cancelled')
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  while (service.cache.size > MAX_CACHED_MATCHES && old.length) {
+    const match = old.shift();
+    service.cache.delete(match.id);
+    signatures.delete(match.id);
+  }
+}
+
 setInterval(async () => {
   const now = Date.now();
   for (const match of service.cache.values()) {
@@ -195,8 +213,12 @@ setInterval(async () => {
   if (now - lastPersist > 4000) {
     lastPersist = now;
     for (const match of service.cache.values()) {
+      const signature = `${match.status}:${match.changeSeq}:${match.eventSeq}:${match.tickCount}`;
+      if (signatures.get(match.id) === signature) continue;
+      signatures.set(match.id, signature);
       try { await store.write(match.id, serializeMatch(match)); } catch (error) { console.error('persist failed', error); }
     }
+    pruneCache();
   }
 }, TICK_MS);
 

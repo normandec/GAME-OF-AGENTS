@@ -6,14 +6,26 @@ import { Match } from './sim.js';
 
 const ENTITY_FIELDS_SKIP = new Set(['hash']);
 
+/**
+ * Deep copy of the plain data of an entity. The simulation mutates nested
+ * structures (the queue of a building, the stock of a depot, the path of a
+ * worker), so the saved copy must not share them with the running match.
+ */
+function copyData(value) {
+  if (Array.isArray(value)) return value.map(copyData);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [key, item] of Object.entries(value)) out[key] = copyData(item);
+    return out;
+  }
+  return value;
+}
+
 export function serializeMatch(match) {
   const entities = [];
   for (const e of match.entities.values()) {
-    const copy = {};
-    for (const [key, value] of Object.entries(e)) {
-      if (ENTITY_FIELDS_SKIP.has(key)) continue;
-      copy[key] = value;
-    }
+    const copy = copyData(e);
+    for (const key of ENTITY_FIELDS_SKIP) delete copy[key];
     entities.push(copy);
   }
   return {
@@ -64,11 +76,14 @@ export function deserializeMatch(data) {
 
   match.entities.clear();
   for (const e of data.entities) {
-    const copy = { ...e };
+    const copy = copyData(e);
     if (copy.kind === 'node') {
       copy.harvesters = 0;
     }
     match.entities.set(copy.id, copy);
+    // The set of open construction sites is rebuilt: without it the workers
+    // would not find a building site after a reload of the server.
+    if (copy.kind === 'building' && !copy.finished) match.pendingBuilds.add(copy.id);
   }
   match.settlements.clear();
   for (const s of data.settlements) match.settlements.set(s.id, { ...s });

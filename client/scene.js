@@ -73,6 +73,7 @@ uniform vec3 uDeep;
 uniform vec3 uSun;
 uniform sampler2D uDepthMap;
 uniform float uMaxDepth;
+uniform float uCheap;
 varying vec3 vWorld;
 varying vec2 vMapUv;
 void main() {
@@ -81,6 +82,16 @@ void main() {
   vec3 color = mix(uShallow, uDeep, smoothstep(0.05, 0.95, d));
   float foam = smoothstep(3.2, 0.2, vDepth) * (0.55 + 0.45 * sin(vWorld.x * 0.045 + vWorld.z * 0.038 + uTime * 1.1));
   color = mix(color, vec3(0.94, 0.97, 0.97), clamp(foam, 0.0, 0.8));
+  // A slow swell, not a high frequency ripple: the product of two fast
+  // sines painted a visible crosshatch over the whole ocean.
+  float swell = sin(vWorld.x * 0.021 + vWorld.z * 0.017 + uTime * 0.5);
+  color += vec3(0.035, 0.06, 0.07) * swell * (1.0 - d);
+  // The sea covers a large part of the screen, so the reflection is the
+  // first thing that goes on the lowest quality tier.
+  if (uCheap > 0.5) {
+    gl_FragColor = vec4(color, 1.0);
+    return;
+  }
   // The wave normal is derived per fragment. Interpolating it per vertex
   // produced a visible checkerboard across the whole sea.
   vec3 n = waveNormal(vWorld.xz);
@@ -88,12 +99,29 @@ void main() {
   vec3 halfDir = normalize(viewDir + normalize(uSun));
   float spec = pow(max(dot(n, halfDir), 0.0), 48.0);
   color += vec3(1.0, 0.96, 0.82) * spec * 0.55;
-  // A slow swell, not a high frequency ripple: the product of two fast
-  // sines painted a visible crosshatch over the whole ocean.
-  float swell = sin(vWorld.x * 0.021 + vWorld.z * 0.017 + uTime * 0.5);
-  color += vec3(0.035, 0.06, 0.07) * swell * (1.0 - d);
   gl_FragColor = vec4(color, 1.0);
 }`;
+
+/**
+ * Detects a software rasteriser (SwiftShader, llvmpipe, Mesa softpipe).
+ * Multisampling is very expensive there: without it the scene renders about
+ * half again as fast, and the picture stays sharp enough at that size.
+ */
+function isSoftwareRenderer() {
+  try {
+    const probe = document.createElement('canvas');
+    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    const software = /swiftshader|llvmpipe|softpipe|software|microsoft basic/i.test(name);
+    const lose = gl.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext();
+    return software;
+  } catch {
+    return true;
+  }
+}
 
 export class GameScene {
   constructor(canvas) {
@@ -119,7 +147,14 @@ export class GameScene {
   init() {
     buildModelLibrary();
     this.buildModelLibraryCalled = true;
-    const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    // Multisampling is switched off on a software rasteriser: it costs
+    // about a third of the frame time there and buys almost nothing at
+    // the low pixel ratio that tier uses anyway.
+    const renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: !isSoftwareRenderer(),
+      powerPreference: 'high-performance',
+    });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -188,7 +223,15 @@ export class GameScene {
     // a physical material per fragment, which matters a lot on phones and
     // on software rasterisers.
     this.material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: false });
-    this.addSurfaceDetail(this.material, 0.11);
+    // A building that took damage looks burnt: the colour of the material
+    // multiplies the colours of the model.
+    this.damageMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xb2765f });
+    // The grain is drawn per fragment and is the most expensive part of the
+    // terrain shader. One shared uniform lets the quality governor turn it
+    // down (or off) without recompiling the shader.
+    this.detailUniform = { value: 0.11 };
+    this.addSurfaceDetail(this.material);
+    this.addSurfaceDetail(this.damageMaterial);
     this.buildMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.waterMaterial = new THREE.ShaderMaterial({
       uniforms: {
@@ -200,6 +243,7 @@ export class GameScene {
         uMaxDepth: { value: 32 },
         uMapOffset: { value: new THREE.Vector2(0, 0) },
         uMapSize: { value: new THREE.Vector2(1, 1) },
+        uCheap: { value: 0 },
       },
       vertexShader: WATER_VERTEX,
       fragmentShader: WATER_FRAGMENT,
@@ -227,8 +271,7 @@ export class GameScene {
    * instead of ground. The grain is computed per fragment and costs nothing
    * in geometry.
    */
-  addSurfaceDetail(material, strength) {
-    this.detailUniform = { value: strength };
+  addSurfaceDetail(material) {
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uDetail = this.detailUniform;
       shader.vertexShader = shader.vertexShader
@@ -259,7 +302,7 @@ float detailNoise(vec3 p) {
     diffuseColor.rgb *= 1.0 + (grain - 0.5) * 2.0 * uDetail;
   }`);
     };
-    material.customProgramCacheKey = () => `detail-${strength}`;
+    material.customProgramCacheKey = () => 'detail';
   }
 
   makeSky() {
@@ -315,6 +358,15 @@ float detailNoise(vec3 p) {
     this.quality = level;
     const pixelRatio = level === 'low' ? 0.55 : level === 'medium' ? 0.85 : level === 'high' ? 1.25 : Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(pixelRatio);
+    // The procedural grain costs a lot per fragment. On the lowest tier it
+    // is switched off, on the middle one it is only half as strong.
+    if (this.detailUniform) {
+      this.detailUniform.value = level === 'low' ? 0 : level === 'medium' ? 0.06 : 0.11;
+    }
+    // The reflection on the sea is the other expensive fragment shader.
+    if (this.waterMaterial) {
+      this.waterMaterial.uniforms.uCheap.value = level === 'low' ? 1 : 0;
+    }
     this.renderer.shadowMap.enabled = level !== 'low';
     const shadowSize = level === 'low' ? 1024 : level === 'medium' ? 1024 : level === 'high' ? 2048 : 4096;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
@@ -700,9 +752,14 @@ float detailNoise(vec3 p) {
     const existing = this.buildings.get(entity.id);
     const finished = entity.finished;
     const key = `${entity.type}:${entity.owner}:${finished}`;
+    const damaged = finished && entity.maxHp !== undefined && entity.hp < entity.maxHp;
     if (existing && existing.key === key) {
       existing.object.position.y = entity.z * HEIGHT_SCALE;
       existing.object.rotation.y = (entity.id.charCodeAt(2) % 4) * Math.PI * 0.5;
+      if (existing.damaged !== damaged) {
+        existing.object.material = damaged ? this.damageMaterial : this.material;
+        existing.damaged = damaged;
+      }
       return;
     }
     if (existing) {
@@ -718,7 +775,8 @@ float detailNoise(vec3 p) {
     mesh.receiveShadow = true;
     mesh.position.set(entity.x * CELL - (this.world.width * CELL) / 2, entity.z * HEIGHT_SCALE, entity.y * CELL - (this.world.height * CELL) / 2);
     this.entityGroup.add(mesh);
-    this.buildings.set(entity.id, { object: mesh, key });
+    this.buildings.set(entity.id, { object: mesh, key, damaged });
+    if (damaged) mesh.material = this.damageMaterial;
   }
 
   handleProjectile(entity) {

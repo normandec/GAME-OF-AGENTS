@@ -29,6 +29,11 @@ in kaj še manjka za primerjavo s klasičnimi RTS naslovi.
   obdelajo in ga odpeljejo v skladišče.
 - Viri se izčrpajo in drevesa, kamni in žile izginejo iz prizorišča.
 - Stave, zgradbe in tehnologije imajo stroške, čase, zdravje in vplive.
+- Stavbe v boju dobijo poškodbe: delavci jih lahko popravijo, poškodovane stavbe so
+  v prizorišču obarvane in označene v panelu; stavbo lahko razstaviš in dobiš polovico
+  plačane cene nazaj, enote v vrsti proizvodnje pa se refundirajo v celoti.
+- Preklic gradnje vrne polovico cene, preklic urjenja pa celotno ceno enote: denar za
+  nekončano delo ne izgine brez razloga.
 
 ### Vojaški in pomorski del
 
